@@ -1,0 +1,26 @@
+# compiled
+/dist
+/build
+/node_modules
+
+# env & secrets
+.env
+.env.local
+.env.*.local
+*.pem
+
+# logs & coverage
+logs
+*.log
+npm-debug.log*
+coverage
+/.nyc_output
+
+# IDE / OS
+.idea
+.vscode
+.DS_Store
+Thumbs.db
+
+# TypeORM
+*.tsbuildinfo

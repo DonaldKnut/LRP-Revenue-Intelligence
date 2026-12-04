@@ -1,0 +1,31 @@
+# Example production-shaped compose (override secrets via env / secrets manager).
+services:
+  api:
+    build: .
+    environment:
+      NODE_ENV: production
+      QUEUE_ENABLED: "false"
+      PORT: "3000"
+    ports:
+      - "3000:3000"
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  worker:
+    build: .
+    environment:
+      NODE_ENV: production
+      QUEUE_ENABLED: "true"
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - lrp_redis_data:/data
+
+volumes:
+  lrp_redis_data:
