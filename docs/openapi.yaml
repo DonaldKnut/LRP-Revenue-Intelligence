@@ -1,0 +1,278 @@
+openapi: 3.0.3
+info:
+  title: LRP Revenue Intelligence API
+  version: 1.0.0
+  description: >
+    Authenticated revenue intelligence API. Interactive docs also available at /docs
+    when the server is running.
+servers:
+  - url: /api/v1
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ErrorEnvelope:
+      type: object
+      properties:
+        statusCode: { type: integer }
+        message: { type: string }
+        error: { type: string }
+        timestamp: { type: string, format: date-time }
+    RegisterRequest:
+      type: object
+      required: [phone, firstName, lastName, agencyId, password]
+      properties:
+        phone: { type: string, example: "+2348012345678" }
+        firstName: { type: string }
+        lastName: { type: string }
+        email: { type: string, format: email }
+        agencyId: { type: string, format: uuid }
+        password: { type: string, minLength: 10 }
+    TokenPair:
+      type: object
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        tokenType: { type: string, example: Bearer }
+        expiresIn: { type: integer }
+    AnalyticsQueryRequest:
+      type: object
+      required: [question]
+      properties:
+        question: { type: string }
+        geographicUnitIds:
+          type: array
+          items: { type: string, format: uuid }
+paths:
+  /auth/register:
+    post:
+      tags: [auth]
+      security: []
+      summary: Register with phone and profile details
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '200':
+          description: Pending phone verification
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+        '409':
+          description: Phone already registered
+  /auth/verify-phone:
+    post:
+      tags: [auth]
+      security: []
+      summary: Verify phone ownership with OTP
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, code]
+              properties:
+                phone: { type: string }
+                code: { type: string }
+      responses:
+        '200':
+          description: Account activated; PAYE profile ID issued
+        '401':
+          description: Invalid code
+  /auth/resend-code:
+    post:
+      tags: [auth]
+      security: []
+      summary: Resend verification code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone]
+              properties:
+                phone: { type: string }
+      responses:
+        '200':
+          description: Accepted (non-enumerating message)
+  /auth/login:
+    post:
+      tags: [auth]
+      security: []
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, password]
+              properties:
+                phone: { type: string }
+                password: { type: string }
+      responses:
+        '200':
+          description: Token pair
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TokenPair' }
+  /auth/refresh:
+    post:
+      tags: [auth]
+      security: []
+      summary: Rotate refresh token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken: { type: string }
+      responses:
+        '200':
+          description: New token pair
+  /auth/logout:
+    post:
+      tags: [auth]
+      security: []
+      summary: Revoke refresh token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken: { type: string }
+      responses:
+        '200':
+          description: Logged out
+  /users/me:
+    get:
+      tags: [users]
+      security: [{ bearerAuth: [] }]
+      summary: Current user profile
+      responses:
+        '200':
+          description: Profile with agency, PAYE disclaimer, geo permissions
+  /dashboard/summary:
+    get:
+      tags: [dashboard]
+      security: [{ bearerAuth: [] }]
+      summary: Dashboard KPIs
+      responses:
+        '200':
+          description: Authorized KPI summary with freshness
+  /dashboard/geography:
+    get:
+      tags: [dashboard]
+      security: [{ bearerAuth: [] }]
+      summary: Geographic breakdown
+      responses:
+        '200':
+          description: Authorized geography aggregates
+  /analytics/query:
+    post:
+      tags: [analytics]
+      security: [{ bearerAuth: [] }]
+      summary: Natural-language analytics (allowlisted)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AnalyticsQueryRequest' }
+      responses:
+        '200':
+          description: result | clarification | unsupported
+  /analytics/forecasts:
+    get:
+      tags: [analytics]
+      security: [{ bearerAuth: [] }]
+      summary: Forecast projections (not observed facts)
+      parameters:
+        - in: query
+          name: metricId
+          schema: { type: string }
+      responses:
+        '200':
+          description: Forecast list with method, confidence, caveats
+  /analytics/anomalies:
+    get:
+      tags: [analytics]
+      security: [{ bearerAuth: [] }]
+      summary: Anomaly detections
+      parameters:
+        - in: query
+          name: metricId
+          schema: { type: string }
+      responses:
+        '200':
+          description: Anomaly list with severity and method
+  /whatsapp/webhook:
+    get:
+      tags: [whatsapp]
+      security: []
+      summary: Meta webhook verification
+      parameters:
+        - in: query
+          name: hub.mode
+          schema: { type: string }
+        - in: query
+          name: hub.verify_token
+          schema: { type: string }
+        - in: query
+          name: hub.challenge
+          schema: { type: string }
+      responses:
+        '200':
+          description: Echo challenge
+    post:
+      tags: [whatsapp]
+      security: []
+      summary: Meta inbound webhook (signature required)
+      parameters:
+        - in: header
+          name: X-Hub-Signature-256
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Accepted / duplicate ignored
+  /whatsapp/link:
+    post:
+      tags: [whatsapp]
+      security: [{ bearerAuth: [] }]
+      summary: Link WhatsApp number after OTP proof
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, code]
+              properties:
+                phone: { type: string }
+                code: { type: string }
+      responses:
+        '200':
+          description: Linked
+  /health:
+    get:
+      tags: [health]
+      security: []
+      summary: Health check
+      responses:
+        '200':
+          description: OK
