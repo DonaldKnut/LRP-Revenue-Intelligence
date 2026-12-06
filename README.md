@@ -123,6 +123,7 @@ docs/
 | GET | `/dashboard/summary` | Bearer |
 | GET | `/dashboard/geography` | Bearer |
 | POST | `/analytics/query` | Bearer |
+| POST | `/analytics/guest-query` | Public (throttled, demo scope) |
 | GET | `/analytics/forecasts` | Bearer |
 | GET | `/analytics/anomalies` | Bearer |
 | GET/POST | `/whatsapp/webhook` | Public (Meta verify / signature) |
@@ -174,6 +175,25 @@ npm run start:dev
 **Dev seed only (synthetic):** phone `+2348000000001` · password `ChangeMe123!` · agency code `DEMO-AGENCY`
 
 > Never run `seed:dev` against production. It refuses when `NODE_ENV=production`.
+
+### Local dev without SQL Server (PostgreSQL)
+
+The data layer is dialect-portable. Set `DB_TYPE=postgres` (plus `DB_HOST` / `DB_PORT` / `DB_USERNAME` / `DB_PASSWORD` / `DB_NAME`) to run against PostgreSQL; in development `synchronize` builds the schema and `npm run seed:dev` loads demo data — no migrations needed. `DB_TYPE=mssql` (default) keeps the SQL Server blueprint for production. Nullable dates use `src/database/column-types.ts` to pick `timestamp` (Postgres) vs `datetime2` (SQL Server).
+
+### Tax + revenue assistant (LLM)
+
+`POST /analytics/query` (auth) and `POST /analytics/guest-query` (public) return an enriched answer: `explanation`, `links`, `suggestions`, `requiresAuth`, `caveats`, plus the usual `metricId` / `timeRange` / `dataSource` / `result` when the question maps to an approved metric.
+
+Set `LLM_PROVIDER=gemini` (native) or `openai|azure|private` (OpenAI-compatible `LLM_BASE_URL`) with `LLM_API_KEY`. Answers are synthesized over a curated Nigerian tax knowledge base plus authorized analytics, grounded so the model never invents figures. With no key it falls back to retrieval-grounded answers. A model/network failure degrades to the grounded fallback rather than erroring.
+
+### WhatsApp chatbot (link-required)
+
+The bot answers Nigerian-tax and authorized revenue questions **only for numbers linked to an account**; unlinked numbers receive a linking prompt.
+
+- **Outbound provider:** `WHATSAPP_SENDER=auto|meta|stub` (auto uses Meta only when real creds are present; `stub` logs replies — good for local).
+- **Linking:** `POST /whatsapp/link/request` (bearer) issues a code, then `POST /whatsapp/link` verifies it. For quick local testing, bind the seeded demo user: `npm run whatsapp:link -- +2348012345678`.
+- **Local test (no Meta):** with the API running, `POST /api/v1/whatsapp/simulate` `{ "from": "+2348012345678", "text": "Show revenue by LGA for the last 30 days" }` → `{ status, reply }`.
+- **Live:** set `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, expose the API (`ngrok http 3000`), and point the Meta webhook at `https://<tunnel>/api/v1/whatsapp/webhook` (subscribe to `messages`).
 
 ### Useful scripts
 

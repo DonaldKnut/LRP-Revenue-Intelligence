@@ -20,7 +20,7 @@ export class PayeProfile {
   id!: string;
 
   @Index({ unique: true })
-  @Column({ type: 'nvarchar', length: 64 })
+  @Column({ type: 'varchar', length: 64 })
   profileId!: string;
 
   @Column({ type: 'uuid', unique: true })
@@ -30,15 +30,15 @@ export class PayeProfile {
   @JoinColumn({ name: 'userId' })
   user!: User;
 
-  @Column({ type: 'nvarchar', length: 40, default: 'internal' })
+  @Column({ type: 'varchar', length: 40, default: 'internal' })
   issuerMode!: string;
 
-  @Column({ type: 'nvarchar', length: 100, nullable: true })
+  @Column({ type: 'varchar', length: 100, nullable: true })
   externalIssuerRef!: string | null;
 
-  @Column({ type: 'bit', default: true })
+  @Column({ default: true })
   immutable!: boolean;
 
-  @CreateDateColumn({ type: 'datetime2' })
+  @CreateDateColumn()
   issuedAt!: Date;
 }

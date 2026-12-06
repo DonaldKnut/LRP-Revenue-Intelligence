@@ -41,23 +41,43 @@ import { WhatsAppModule } from './modules/whatsapp/whatsapp.module';
     }),
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        type: 'mssql' as const,
-        host: config.get<string>('database.host'),
-        port: config.get<number>('database.port'),
-        username: config.get<string>('database.username'),
-        password: config.get<string>('database.password'),
-        database: config.get<string>('database.database'),
-        entities: Object.values(entities),
-        synchronize: false,
-        logging: config.get<boolean>('database.logging'),
-        options: {
-          encrypt: config.get<boolean>('database.encrypt'),
-          trustServerCertificate: config.get<boolean>(
-            'database.trustServerCertificate',
-          ),
-        },
-      }),
+      useFactory: (config: ConfigService) => {
+        const dbType = config.get<string>('database.type') ?? 'mssql';
+        const common = {
+          host: config.get<string>('database.host'),
+          port: config.get<number>('database.port'),
+          username: config.get<string>('database.username'),
+          password: config.get<string>('database.password'),
+          database: config.get<string>('database.database'),
+          entities: Object.values(entities),
+          synchronize: config.get<boolean>('database.synchronize') ?? false,
+          logging: config.get<boolean>('database.logging') ?? false,
+        };
+
+        if (dbType === 'postgres') {
+          return {
+            ...common,
+            type: 'postgres' as const,
+            // gen_random_uuid() via trusted pgcrypto — avoids superuser uuid-ossp.
+            uuidExtension: 'pgcrypto' as const,
+            installExtensions: true,
+            ssl: config.get<boolean>('database.ssl')
+              ? { rejectUnauthorized: false }
+              : false,
+          };
+        }
+
+        return {
+          ...common,
+          type: 'mssql' as const,
+          options: {
+            encrypt: config.get<boolean>('database.encrypt'),
+            trustServerCertificate: config.get<boolean>(
+              'database.trustServerCertificate',
+            ),
+          },
+        };
+      },
     }),
     QueueModule.register(),
     ReportingModule.register(),

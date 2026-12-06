@@ -1,3 +1,4 @@
+import { DATE_COLUMN_TYPE } from '../column-types';
 import {
   Column,
   CreateDateColumn,
@@ -17,24 +18,24 @@ export class RefreshToken {
 
   /** SHA-256 of the opaque refresh token. */
   @Index({ unique: true })
-  @Column({ type: 'nvarchar', length: 128 })
+  @Column({ type: 'varchar', length: 128 })
   tokenHash!: string;
 
-  @Column({ type: 'datetime2' })
+  @Column()
   expiresAt!: Date;
 
-  @Column({ type: 'datetime2', nullable: true })
+  @Column({ type: DATE_COLUMN_TYPE, nullable: true })
   revokedAt!: Date | null;
 
   @Column({ type: 'uuid', nullable: true })
   replacedByTokenId!: string | null;
 
-  @Column({ type: 'nvarchar', length: 255, nullable: true })
+  @Column({ type: 'varchar', length: 255, nullable: true })
   userAgent!: string | null;
 
-  @Column({ type: 'nvarchar', length: 64, nullable: true })
+  @Column({ type: 'varchar', length: 64, nullable: true })
   ipAddress!: string | null;
 
-  @CreateDateColumn({ type: 'datetime2' })
+  @CreateDateColumn()
   createdAt!: Date;
 }

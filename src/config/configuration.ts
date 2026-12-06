@@ -6,16 +6,36 @@ export default () => ({
     name: process.env.APP_NAME ?? 'LRP Revenue Intelligence',
     publicUrl: process.env.APP_PUBLIC_URL ?? 'http://localhost:3000',
   },
+  demo: {
+    /** Agency used as the read-only scope for public guest chat. */
+    agencyId:
+      process.env.DEMO_AGENCY_ID ?? '00000000-0000-4000-8000-000000000001',
+  },
   database: {
+    // mssql (production blueprint) | postgres (portable local/dev target)
+    type: (process.env.DB_TYPE ?? 'mssql').toLowerCase(),
     host: process.env.DB_HOST ?? 'localhost',
-    port: parseInt(process.env.DB_PORT ?? '1433', 10),
+    port: parseInt(
+      process.env.DB_PORT ??
+        ((process.env.DB_TYPE ?? 'mssql').toLowerCase() === 'postgres'
+          ? '5432'
+          : '1433'),
+      10,
+    ),
     username: process.env.DB_USERNAME ?? 'lrp_app',
     password: process.env.DB_PASSWORD ?? '',
     database: process.env.DB_NAME ?? 'lrp_revenue',
+    url: process.env.DB_URL,
+    ssl: process.env.DB_SSL === 'true',
     encrypt: process.env.DB_ENCRYPT !== 'false',
     trustServerCertificate: process.env.DB_TRUST_CERT === 'true',
     logging: process.env.DB_LOGGING === 'true',
-    synchronize: false,
+    // SQL Server keeps migrations in control; Postgres local dev uses synchronize.
+    synchronize:
+      process.env.DB_SYNCHRONIZE != null
+        ? process.env.DB_SYNCHRONIZE === 'true'
+        : (process.env.DB_TYPE ?? 'mssql').toLowerCase() === 'postgres' &&
+          (process.env.NODE_ENV ?? 'development') !== 'production',
   },
   reportingDb: {
     host: process.env.REPORTING_DB_HOST ?? 'localhost',
@@ -87,6 +107,12 @@ export default () => ({
     accessToken: process.env.WHATSAPP_ACCESS_TOKEN ?? '',
     phoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID ?? '',
     apiVersion: process.env.WHATSAPP_API_VERSION ?? 'v21.0',
+    // auto | meta | stub — auto picks Meta only when real creds are present.
+    sender: (process.env.WHATSAPP_SENDER ?? 'auto').toLowerCase(),
+    // Require the sender's number to be linked to an account before answering.
+    linkRequired: process.env.WHATSAPP_LINK_REQUIRED !== 'false',
+    // Where the linking instructions point (frontend app URL).
+    linkUrl: process.env.WHATSAPP_LINK_URL ?? 'http://localhost:5173/app',
   },
   geography: {
     minAggregationCount: parseInt(

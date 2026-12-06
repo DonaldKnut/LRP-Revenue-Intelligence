@@ -17,13 +17,13 @@ export class GeographicUnit {
   id!: string;
 
   @Index({ unique: true })
-  @Column({ type: 'nvarchar', length: 64 })
+  @Column({ type: 'varchar', length: 64 })
   code!: string;
 
-  @Column({ type: 'nvarchar', length: 300 })
+  @Column({ type: 'varchar', length: 300 })
   name!: string;
 
-  @Column({ type: 'nvarchar', length: 20 })
+  @Column({ type: 'varchar', length: 20 })
   level!: GeographicLevel;
 
   @Column({ type: 'uuid', nullable: true })
@@ -38,12 +38,12 @@ export class GeographicUnit {
   @OneToMany(() => GeographicUnit, (unit) => unit.parent)
   children!: GeographicUnit[];
 
-  @Column({ type: 'bit', default: true })
+  @Column({ default: true })
   isActive!: boolean;
 
-  @CreateDateColumn({ type: 'datetime2' })
+  @CreateDateColumn()
   createdAt!: Date;
 
-  @UpdateDateColumn({ type: 'datetime2' })
+  @UpdateDateColumn()
   updatedAt!: Date;
 }

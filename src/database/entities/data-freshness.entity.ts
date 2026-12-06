@@ -14,24 +14,24 @@ export class DataFreshness {
   id!: string;
 
   @Index({ unique: true })
-  @Column({ type: 'nvarchar', length: 80 })
+  @Column({ type: 'varchar', length: 80 })
   datasetKey!: string;
 
-  @Column({ type: 'nvarchar', length: 40 })
+  @Column({ type: 'varchar', length: 40 })
   sourceKind!: DataSourceKind;
 
-  @Column({ type: 'nvarchar', length: 200 })
+  @Column({ type: 'varchar', length: 200 })
   sourceLabel!: string;
 
-  @Column({ type: 'datetime2' })
+  @Column()
   asOf!: Date;
 
-  @Column({ type: 'nvarchar', length: 500, nullable: true })
+  @Column({ type: 'varchar', length: 500, nullable: true })
   notes!: string | null;
 
-  @CreateDateColumn({ type: 'datetime2' })
+  @CreateDateColumn()
   createdAt!: Date;
 
-  @UpdateDateColumn({ type: 'datetime2' })
+  @UpdateDateColumn()
   updatedAt!: Date;
 }

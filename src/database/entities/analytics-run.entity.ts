@@ -1,3 +1,4 @@
+import { DATE_COLUMN_TYPE } from '../column-types';
 import {
   Column,
   CreateDateColumn,
@@ -12,33 +13,33 @@ export class AnalyticsRun {
   id!: string;
 
   @Index()
-  @Column({ type: 'nvarchar', length: 40 })
+  @Column({ type: 'varchar', length: 40 })
   kind!: 'forecast' | 'anomaly' | 'import';
 
-  @Column({ type: 'nvarchar', length: 80 })
+  @Column({ type: 'varchar', length: 80 })
   modelName!: string;
 
-  @Column({ type: 'nvarchar', length: 40 })
+  @Column({ type: 'varchar', length: 40 })
   modelVersion!: string;
 
-  @Column({ type: 'nvarchar', length: 40 })
+  @Column({ type: 'varchar', length: 40 })
   status!: string;
 
-  @Column({ type: 'nvarchar', length: 'max', nullable: true })
+  @Column({ type: 'text', nullable: true })
   parametersJson!: string | null;
 
-  @Column({ type: 'nvarchar', length: 'max', nullable: true })
+  @Column({ type: 'text', nullable: true })
   resultSummaryJson!: string | null;
 
-  @Column({ type: 'datetime2', nullable: true })
+  @Column({ type: DATE_COLUMN_TYPE, nullable: true })
   periodStart!: Date | null;
 
-  @Column({ type: 'datetime2', nullable: true })
+  @Column({ type: DATE_COLUMN_TYPE, nullable: true })
   periodEnd!: Date | null;
 
-  @CreateDateColumn({ type: 'datetime2' })
+  @CreateDateColumn()
   createdAt!: Date;
 
-  @Column({ type: 'datetime2', nullable: true })
+  @Column({ type: DATE_COLUMN_TYPE, nullable: true })
   completedAt!: Date | null;
 }

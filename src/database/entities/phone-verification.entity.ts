@@ -1,3 +1,4 @@
+import { DATE_COLUMN_TYPE } from '../column-types';
 import {
   Column,
   CreateDateColumn,
@@ -15,34 +16,34 @@ export class PhoneVerification {
   @Column({ type: 'uuid' })
   userId!: string;
 
-  @Column({ type: 'nvarchar', length: 20 })
+  @Column({ type: 'varchar', length: 20 })
   phoneE164!: string;
 
   /** SHA-256 hash of OTP. Never store plaintext. */
-  @Column({ type: 'nvarchar', length: 128 })
+  @Column({ type: 'varchar', length: 128 })
   codeHash!: string;
 
-  @Column({ type: 'datetime2' })
+  @Column()
   expiresAt!: Date;
 
-  @Column({ type: 'int', default: 0 })
+  @Column({ default: 0 })
   attemptCount!: number;
 
-  @Column({ type: 'int', default: 5 })
+  @Column({ default: 5 })
   maxAttempts!: number;
 
-  @Column({ type: 'datetime2', nullable: true })
+  @Column({ type: DATE_COLUMN_TYPE, nullable: true })
   lastSentAt!: Date | null;
 
-  @Column({ type: 'int', default: 0 })
+  @Column({ default: 0 })
   sendCount!: number;
 
-  @Column({ type: 'bit', default: false })
+  @Column({ default: false })
   consumed!: boolean;
 
-  @Column({ type: 'nvarchar', length: 40, default: 'registration' })
+  @Column({ type: 'varchar', length: 40, default: 'registration' })
   purpose!: string;
 
-  @CreateDateColumn({ type: 'datetime2' })
+  @CreateDateColumn()
   createdAt!: Date;
 }

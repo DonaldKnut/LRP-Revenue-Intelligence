@@ -13,21 +13,21 @@ export class Agency {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 
-  @Column({ type: 'nvarchar', length: 200, unique: true })
+  @Column({ type: 'varchar', length: 200, unique: true })
   code!: string;
 
-  @Column({ type: 'nvarchar', length: 300 })
+  @Column({ type: 'varchar', length: 300 })
   name!: string;
 
-  @Column({ type: 'bit', default: true })
+  @Column({ default: true })
   isActive!: boolean;
 
   @OneToMany(() => User, (user) => user.agency)
   users!: User[];
 
-  @CreateDateColumn({ type: 'datetime2' })
+  @CreateDateColumn()
   createdAt!: Date;
 
-  @UpdateDateColumn({ type: 'datetime2' })
+  @UpdateDateColumn()
   updatedAt!: Date;
 }

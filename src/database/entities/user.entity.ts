@@ -1,3 +1,4 @@
+import { DATE_COLUMN_TYPE } from '../column-types';
 import {
   Column,
   CreateDateColumn,
@@ -21,25 +22,25 @@ export class User {
   id!: string;
 
   @Index({ unique: true })
-  @Column({ type: 'nvarchar', length: 20 })
+  @Column({ type: 'varchar', length: 20 })
   phoneE164!: string;
 
-  @Column({ type: 'nvarchar', length: 120 })
+  @Column({ type: 'varchar', length: 120 })
   firstName!: string;
 
-  @Column({ type: 'nvarchar', length: 120 })
+  @Column({ type: 'varchar', length: 120 })
   lastName!: string;
 
-  @Column({ type: 'nvarchar', length: 255, nullable: true })
+  @Column({ type: 'varchar', length: 255, nullable: true })
   email!: string | null;
 
-  @Column({ type: 'nvarchar', length: 255 })
+  @Column({ type: 'varchar', length: 255 })
   passwordHash!: string;
 
-  @Column({ type: 'nvarchar', length: 40 })
+  @Column({ type: 'varchar', length: 40 })
   role!: UserRole;
 
-  @Column({ type: 'nvarchar', length: 40 })
+  @Column({ type: 'varchar', length: 40 })
   status!: UserStatus;
 
   @Column({ type: 'uuid' })
@@ -55,21 +56,21 @@ export class User {
   @OneToMany(() => UserGeoPermission, (perm) => perm.user)
   geoPermissions!: UserGeoPermission[];
 
-  @Column({ type: 'nvarchar', length: 20, nullable: true })
+  @Column({ type: 'varchar', length: 20, nullable: true })
   whatsappPhoneE164!: string | null;
 
-  @Column({ type: 'datetime2', nullable: true })
+  @Column({ type: DATE_COLUMN_TYPE, nullable: true })
   whatsappLinkedAt!: Date | null;
 
-  @Column({ type: 'datetime2', nullable: true })
+  @Column({ type: DATE_COLUMN_TYPE, nullable: true })
   phoneVerifiedAt!: Date | null;
 
-  @Column({ type: 'datetime2', nullable: true })
+  @Column({ type: DATE_COLUMN_TYPE, nullable: true })
   lastLoginAt!: Date | null;
 
-  @CreateDateColumn({ type: 'datetime2' })
+  @CreateDateColumn()
   createdAt!: Date;
 
-  @UpdateDateColumn({ type: 'datetime2' })
+  @UpdateDateColumn()
   updatedAt!: Date;
 }

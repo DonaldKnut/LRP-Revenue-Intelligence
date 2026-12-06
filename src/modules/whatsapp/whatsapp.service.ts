@@ -1,5 +1,7 @@
 import {
   BadRequestException,
+  ForbiddenException,
+  Inject,
   Injectable,
   Logger,
   UnauthorizedException,
@@ -9,11 +11,26 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { Repository } from 'typeorm';
 import { AuditAction, UserStatus } from '../../common/enums';
+import type { RequestUser } from '../../common/guards/jwt-auth.guard';
+import { generateNumericOtp, sha256 } from '../../common/utils/crypto.util';
 import { normalizePhoneToE164 } from '../../common/utils/phone.util';
-import { WhatsAppWebhookEvent } from '../../database/entities';
-import { AnalyticsService } from '../analytics/analytics.service';
+import {
+  PhoneVerification,
+  WhatsAppWebhookEvent,
+} from '../../database/entities';
+import { ChatService } from '../analytics/chat/chat.service';
 import { AuditService } from '../audit/audit.service';
+import { SMS_PORT } from '../notifications/sms.port';
+import type { SmsPort } from '../notifications/sms.port';
 import { UsersService } from '../users/users.service';
+import { formatWhatsAppReply } from './whatsapp.formatter';
+import { WHATSAPP_PORT } from './whatsapp.port';
+import type { WhatsAppPort } from './whatsapp.port';
+
+export interface InboundResult {
+  status: string;
+  reply: string;
+}
 
 @Injectable()
 export class WhatsAppService {
@@ -23,9 +40,13 @@ export class WhatsAppService {
     private readonly config: ConfigService,
     @InjectRepository(WhatsAppWebhookEvent)
     private readonly events: Repository<WhatsAppWebhookEvent>,
+    @InjectRepository(PhoneVerification)
+    private readonly verifications: Repository<PhoneVerification>,
     private readonly users: UsersService,
-    private readonly analytics: AnalyticsService,
+    private readonly chat: ChatService,
     private readonly audit: AuditService,
+    @Inject(SMS_PORT) private readonly sms: SmsPort,
+    @Inject(WHATSAPP_PORT) private readonly sender: WhatsAppPort,
   ) {}
 
   verifyWebhook(mode?: string, token?: string, challenge?: string): string {
@@ -38,6 +59,12 @@ export class WhatsAppService {
 
   validateSignature(rawBody: Buffer, signatureHeader?: string): void {
     const appSecret = this.config.get<string>('whatsapp.appSecret') ?? '';
+    if (!appSecret || appSecret === 'replace-me') {
+      // Local/dev without a Meta app secret: skip HMAC (never in production).
+      if ((this.config.get<string>('nodeEnv') ?? 'development') !== 'production') {
+        return;
+      }
+    }
     if (!appSecret) {
       throw new UnauthorizedException('WhatsApp app secret not configured');
     }
@@ -69,7 +96,6 @@ export class WhatsAppService {
       status: 'received',
       payloadSummaryJson: JSON.stringify({
         object: payload.object,
-        // Do not store full message bodies with sensitive content.
         hasEntry: Array.isArray(payload.entry),
       }),
     });
@@ -83,24 +109,13 @@ export class WhatsAppService {
     return { status: 'accepted' };
   }
 
-  async linkPhone(userId: string, phone: string, code: string) {
-    // Secure link flow reuses phone verification semantics (code already verified by auth).
-    if (!code || code.length < 4) {
-      throw new BadRequestException('Verification code required to link WhatsApp');
+  /** Dev-only: run one inbound message through the full bot pipeline. */
+  async simulateInbound(fromRaw: string, text: string): Promise<InboundResult> {
+    if ((this.config.get<string>('nodeEnv') ?? 'development') === 'production') {
+      throw new ForbiddenException('Simulator is disabled in production');
     }
-    const phoneE164 = normalizePhoneToE164(phone);
-    const user = await this.users.linkWhatsApp(userId, phoneE164);
-    await this.audit.record({
-      actorUserId: userId,
-      action: AuditAction.WHATSAPP_LINKED,
-      resourceType: 'user',
-      resourceId: userId,
-      metadata: { whatsappPhoneE164: phoneE164 },
-    });
-    return {
-      linked: true,
-      whatsappPhoneE164: user.whatsappPhoneE164,
-    };
+    const from = normalizePhoneToE164(fromRaw);
+    return this.handleMessage(from, text, null);
   }
 
   private async processEvent(
@@ -113,52 +128,187 @@ export class WhatsAppService {
     if (!event) {
       return;
     }
-
-    if (!from || !text) {
-      event.status = 'ignored';
+    if (!from) {
+      event.status = 'no_sender';
       event.processedAt = new Date();
       await this.events.save(event);
       return;
+    }
+    const result = await this.handleMessage(from, text ?? '', eventId);
+    event.status = result.status;
+    event.processedAt = new Date();
+    await this.events.save(event);
+  }
+
+  /** Core bot logic shared by the webhook and the dev simulator. */
+  private async handleMessage(
+    from: string,
+    text: string,
+    resourceId: string | null,
+  ): Promise<InboundResult> {
+    const body = text.trim();
+    if (!body) {
+      const reply =
+        'Please send a text question, for example: "Explain PAYE remittance duties" or "Total revenue this month".';
+      await this.send(from, reply);
+      return { status: 'non_text', reply };
     }
 
     const user = await this.users.findByWhatsAppPhone(from);
-    if (!user || user.status !== UserStatus.ACTIVE) {
-      event.status = 'unauthorized';
-      event.processedAt = new Date();
-      await this.events.save(event);
-      // Minimize info disclosure in WhatsApp replies.
-      this.logger.log(`Unauthorized WhatsApp sender ${from}`);
-      return;
+    const linkRequired =
+      this.config.get<boolean>('whatsapp.linkRequired') !== false;
+
+    if (!user) {
+      if (linkRequired) {
+        const reply = this.linkingPrompt();
+        await this.send(from, reply);
+        return { status: 'linking_prompt', reply };
+      }
+      const guest = await this.chat.askGuest({ question: body });
+      const reply = formatWhatsAppReply(guest);
+      await this.send(from, reply);
+      return { status: 'answered_guest', reply };
     }
 
-    const result = await this.analytics.query(
-      {
-        userId: user.id,
-        agencyId: user.agencyId,
-        role: user.role,
-        status: user.status,
-        phoneE164: user.phoneE164,
-      },
-      { question: text },
-    );
+    if (user.status !== UserStatus.ACTIVE) {
+      const reply =
+        'Your LRP account is not active yet. Please finish verification in the app, then message me again.';
+      await this.send(from, reply);
+      return { status: 'inactive', reply };
+    }
 
+    const userCtx: RequestUser = {
+      userId: user.id,
+      agencyId: user.agencyId,
+      role: user.role,
+      status: user.status,
+      phoneE164: user.phoneE164,
+    };
+
+    let kind = 'result';
+    let reply: string;
+    try {
+      const answer = await this.chat.askUser(userCtx, { question: body });
+      kind = answer.kind;
+      reply = formatWhatsAppReply(answer);
+    } catch (err) {
+      this.logger.error(`WhatsApp chat failed: ${(err as Error).message}`);
+      reply =
+        'Sorry, I could not process that just now. Please try again shortly.';
+      await this.send(from, reply);
+      return { status: 'error', reply };
+    }
+
+    await this.send(from, reply);
     await this.audit.record({
       actorUserId: user.id,
       action: AuditAction.WHATSAPP_QUERY,
       resourceType: 'whatsapp',
-      resourceId: eventId,
-      metadata: { kind: (result as { kind?: string }).kind },
+      resourceId,
+      metadata: { kind },
     });
+    return { status: 'answered', reply };
+  }
 
-    // Outbound send would call Meta Graph API with secrets from SecretsPort.
-    // Responses intentionally omit detailed PII and large tabular dumps.
-    this.logger.log(
-      `Prepared minimized WhatsApp reply for user=${user.id} kind=${(result as { kind?: string }).kind}`,
+  private async send(to: string, body: string): Promise<void> {
+    try {
+      await this.sender.sendText(to, body);
+    } catch (err) {
+      this.logger.error(
+        `WhatsApp send failed to ${to}: ${(err as Error).message}`,
+      );
+    }
+  }
+
+  private linkingPrompt(): string {
+    const url =
+      this.config.get<string>('whatsapp.linkUrl') ??
+      'http://localhost:5173/app';
+    return [
+      "This WhatsApp number isn't linked to an LRP account yet.",
+      '',
+      'To link it:',
+      `1) Sign in at ${url}`,
+      '2) Request a WhatsApp linking code for this number',
+      '3) Send that code back to confirm',
+      '',
+      "Once linked, I'll answer Nigerian tax and your agency's revenue questions here.",
+    ].join('\n');
+  }
+
+  async requestLink(userId: string, phone: string) {
+    const phoneE164 = normalizePhoneToE164(phone);
+    const length = this.config.get<number>('otp.length') ?? 6;
+    const ttl = this.config.get<number>('otp.ttlSeconds') ?? 600;
+    const maxAttempts = this.config.get<number>('otp.maxAttempts') ?? 5;
+    const code = generateNumericOtp(length);
+
+    const row = this.verifications.create({
+      userId,
+      phoneE164,
+      codeHash: sha256(code),
+      expiresAt: new Date(Date.now() + ttl * 1000),
+      attemptCount: 0,
+      maxAttempts,
+      lastSentAt: new Date(),
+      sendCount: 1,
+      consumed: false,
+      purpose: 'whatsapp_link',
+    });
+    await this.verifications.save(row);
+    await this.sms.sendOtp(
+      phoneE164,
+      `Your LRP WhatsApp linking code expires in ${Math.floor(ttl / 60)} minutes.`,
     );
 
-    event.status = 'processed';
-    event.processedAt = new Date();
-    await this.events.save(event);
+    const debugCode =
+      this.config.get<string>('nodeEnv') === 'development' ? code : undefined;
+    return {
+      message: 'If eligible, a WhatsApp linking code has been sent.',
+      ...(debugCode ? { debugCode } : {}),
+    };
+  }
+
+  async linkPhone(userId: string, phone: string, code: string) {
+    const phoneE164 = normalizePhoneToE164(phone);
+    const verification = await this.verifications.findOne({
+      where: {
+        userId,
+        phoneE164,
+        purpose: 'whatsapp_link',
+        consumed: false,
+      },
+      order: { createdAt: 'DESC' },
+    });
+    if (!verification) {
+      throw new BadRequestException('Request a WhatsApp linking code first');
+    }
+    if (verification.expiresAt.getTime() < Date.now()) {
+      throw new BadRequestException('Linking code expired');
+    }
+    if (verification.attemptCount >= verification.maxAttempts) {
+      throw new ForbiddenException('Too many linking attempts');
+    }
+
+    verification.attemptCount += 1;
+    await this.verifications.save(verification);
+
+    if (sha256(code.trim()) !== verification.codeHash) {
+      throw new UnauthorizedException('Invalid linking code');
+    }
+
+    verification.consumed = true;
+    await this.verifications.save(verification);
+
+    const user = await this.users.linkWhatsApp(userId, phoneE164);
+    await this.audit.record({
+      actorUserId: userId,
+      action: AuditAction.WHATSAPP_LINKED,
+      resourceType: 'user',
+      resourceId: userId,
+      metadata: { whatsappPhoneE164: phoneE164 },
+    });
+    return { linked: true, whatsappPhoneE164: user.whatsappPhoneE164 };
   }
 
   private extractIdempotencyKey(payload: Record<string, unknown>): string {
@@ -197,9 +347,27 @@ export class WhatsAppService {
   private extractText(payload: Record<string, unknown>): string | null {
     try {
       const entry = (payload.entry as unknown[])[0] as {
-        changes: { value: { messages: { text?: { body?: string } }[] } }[];
+        changes: {
+          value: {
+            messages: {
+              text?: { body?: string };
+              button?: { text?: string };
+              interactive?: {
+                button_reply?: { title?: string };
+                list_reply?: { title?: string };
+              };
+            }[];
+          };
+        }[];
       };
-      return entry.changes[0].value.messages[0].text?.body ?? null;
+      const msg = entry.changes[0].value.messages[0];
+      return (
+        msg.text?.body ??
+        msg.button?.text ??
+        msg.interactive?.button_reply?.title ??
+        msg.interactive?.list_reply?.title ??
+        null
+      );
     } catch {
       return null;
     }

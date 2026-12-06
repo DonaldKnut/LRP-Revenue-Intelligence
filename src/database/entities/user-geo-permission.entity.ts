@@ -33,9 +33,9 @@ export class UserGeoPermission {
   geographicUnit!: GeographicUnit;
 
   /** When true, permission includes all descendants. */
-  @Column({ type: 'bit', default: true })
+  @Column({ default: true })
   includeDescendants!: boolean;
 
-  @CreateDateColumn({ type: 'datetime2' })
+  @CreateDateColumn()
   createdAt!: Date;
 }

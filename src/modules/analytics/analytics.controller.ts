@@ -1,9 +1,12 @@
 import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { Public } from '../../common/decorators/public.decorator';
 import type { RequestUser } from '../../common/guards/jwt-auth.guard';
-import { AnalyticsService } from './analytics.service';
+import { ChatService } from './chat/chat.service';
 import { AnalyticsQueryDto } from './dto/analytics-query.dto';
+import { GuestAnalyticsQueryDto } from './dto/guest-analytics-query.dto';
 import { ForecastingService } from '../forecasting/forecasting.service';
 
 @ApiTags('analytics')
@@ -11,16 +14,28 @@ import { ForecastingService } from '../forecasting/forecasting.service';
 @Controller('analytics')
 export class AnalyticsController {
   constructor(
-    private readonly analyticsService: AnalyticsService,
+    private readonly chatService: ChatService,
     private readonly forecastingService: ForecastingService,
   ) {}
 
   @Post('query')
   @ApiOperation({
-    summary: 'Natural-language analytics against approved metrics only',
+    summary:
+      'Authenticated tax + revenue assistant over approved metrics (enriched answer shape)',
   })
   query(@CurrentUser() user: RequestUser, @Body() dto: AnalyticsQueryDto) {
-    return this.analyticsService.query(user, dto);
+    return this.chatService.askUser(user, dto);
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
+  @Post('guest-query')
+  @ApiOperation({
+    summary:
+      'Public demo assistant (tax guidance + demo revenue), throttled and demo-scoped',
+  })
+  guestQuery(@Body() dto: GuestAnalyticsQueryDto) {
+    return this.chatService.askGuest(dto);
   }
 
   @Get('forecasts')

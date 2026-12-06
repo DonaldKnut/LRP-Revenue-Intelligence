@@ -142,11 +142,23 @@ Request:
 ```
 
 Response kinds:
-- `result` — rows + explanation + time range + data source + freshness + disclosure flags
+- `result` — answer text in `explanation`; when the question maps to the approved metrics, also returns `metricId`, `timeRange`, `dataSource`, `disclosure`, and `result.rows`. May include `links[]`, `suggestions[]`, `requiresAuth`, and `caveats[]`.
 - `clarification` — `clarificationQuestion`
 - `unsupported` — `message`
 
-Authorization and allowlist validation are enforced in the service layer; the LLM only proposes catalog IDs.
+This endpoint is the **tax + revenue assistant** and is shared with authenticated chat.
+
+### `POST /analytics/guest-query`
+**Auth:** public · **Throttle:** 20 req / 60s · demo agency scope
+
+Request:
+```json
+{ "question": "Explain PAYE remittance duties and penalties" }
+```
+
+Same enriched response shape as `/analytics/query`. Guests get curated Nigerian tax guidance and demo-agency revenue metrics only; personal/record requests return `requiresAuth: true` so the UI can prompt sign-in. PII is stripped before any model call, and agency scope is enforced server-side.
+
+Authorization and allowlist validation are enforced in the service layer; the LLM only proposes catalog IDs and never decides permissions.
 
 ### `GET /analytics/forecasts?metricId=`
 **Auth:** bearer
@@ -168,15 +180,30 @@ Each item includes `method`, `severity`, expected range, caveats. Not presented 
 Returns challenge string on success; `401` on failure.
 
 ### `POST /whatsapp/webhook`
-**Auth:** public · requires valid `X-Hub-Signature-256`
+**Auth:** public · requires valid `X-Hub-Signature-256` (skipped only for local dev when no app secret is set)
 
-Acknowledges quickly; processes idempotently. Reuses the same analytics/authz controls. Minimized outbound content.
+Acknowledges quickly (`accepted`) and processes idempotently (dedupe on WABA + message id). The bot answers text questions:
+- **Linked, active numbers** → tax + authorized revenue answers via the assistant pipeline.
+- **Unlinked numbers** → a linking prompt (link-required policy); no data is returned.
+- **Inactive accounts** → a short "not active" notice.
+
+Outbound replies are sent via the Meta WhatsApp Cloud API (`WHATSAPP_SENDER=meta`) or logged with the stub sender (`stub`).
+
+### `POST /whatsapp/link/request`
+**Auth:** bearer
+
+Request: `{ "phone": "+234..." }` → issues a hashed OTP (purpose `whatsapp_link`) for the number. In development the response includes `debugCode`.
 
 ### `POST /whatsapp/link`
 **Auth:** bearer
 
 Request: `{ "phone": "+234...", "code": "123456" }`  
-Links WhatsApp number only after ownership verification.
+Verifies the latest linking OTP (hash, expiry, attempts) and only then binds the number to the account.
+
+### `POST /whatsapp/simulate`
+**Auth:** public (dev only; `403` in production) · throttled
+
+Request: `{ "from": "+234...", "text": "..." }` → runs one message through the bot and returns `{ status, reply }`. Useful for local testing without Meta.
 
 ---
 

@@ -1,3 +1,4 @@
+import { DATE_COLUMN_TYPE } from '../column-types';
 import {
   Column,
   CreateDateColumn,
@@ -12,24 +13,24 @@ export class WhatsAppWebhookEvent {
   id!: string;
 
   @Index({ unique: true })
-  @Column({ type: 'nvarchar', length: 200 })
+  @Column({ type: 'varchar', length: 200 })
   idempotencyKey!: string;
 
-  @Column({ type: 'nvarchar', length: 40 })
+  @Column({ type: 'varchar', length: 40 })
   eventType!: string;
 
-  @Column({ type: 'nvarchar', length: 20, nullable: true })
+  @Column({ type: 'varchar', length: 20, nullable: true })
   fromPhoneE164!: string | null;
 
-  @Column({ type: 'nvarchar', length: 40, default: 'received' })
+  @Column({ type: 'varchar', length: 40, default: 'received' })
   status!: string;
 
-  @Column({ type: 'nvarchar', length: 'max', nullable: true })
+  @Column({ type: 'text', nullable: true })
   payloadSummaryJson!: string | null;
 
-  @CreateDateColumn({ type: 'datetime2' })
+  @CreateDateColumn()
   createdAt!: Date;
 
-  @Column({ type: 'datetime2', nullable: true })
+  @Column({ type: DATE_COLUMN_TYPE, nullable: true })
   processedAt!: Date | null;
 }
