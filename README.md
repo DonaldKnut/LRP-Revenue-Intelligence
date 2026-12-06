@@ -123,6 +123,7 @@ docs/
 | GET | `/dashboard/summary` | Bearer |
 | GET | `/dashboard/geography` | Bearer |
 | POST | `/analytics/query` | Bearer |
+| POST | `/analytics/guest-query` | Public (throttled demo agency) |
 | GET | `/analytics/forecasts` | Bearer |
 | GET | `/analytics/anomalies` | Bearer |
 | GET/POST | `/whatsapp/webhook` | Public (Meta verify / signature) |
@@ -139,12 +140,25 @@ Base path: `/api/v1`
 
 ---
 
-## Local setup
+## Frontend
+
+The web UI lives in [`frontend/`](frontend/) (Vite + React + TypeScript).
+
+```bash
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
+```
+
+See [`frontend/README.md`](frontend/README.md) for auth storage, mock mode, and WhatsApp handoff notes.
+
+## Local setup (API)
 
 ### Prerequisites
 
 - Node.js 20+ (22/26 OK)
-- Docker (SQL Server 2019 + Redis)
+- SQL Server LocalDB / SQL Server 2019 (Docker optional)
 - Git
 
 ### Steps
@@ -220,7 +234,26 @@ Backup / restore procedures: [`docs/OPERATIONS.md`](docs/OPERATIONS.md)
 
 All runtime config is environment-driven. See [`.env.example`](.env.example) for placeholders only — no real secrets.
 
-Key groups: `DB_*`, `REPORTING_DB_*`, `JWT_*`, `OTP_*`, `REDIS_*` / `QUEUE_*`, `LLM_*`, `WHATSAPP_*`, `SECRETS_*`, `GEO_MIN_AGGREGATION_COUNT`, `EBS_*`.
+Key groups: `DB_*`, `REPORTING_DB_*`, `JWT_*`, `OTP_*`, `REDIS_*` / `QUEUE_*`, `LLM_*`, `WHATSAPP_*`, `SECRETS_*`, `GEO_MIN_AGGREGATION_COUNT`, `EBS_*`, `DEMO_AGENCY_ID`.
+
+### Gemini (optional live intent mapping)
+
+The analytics pipeline works with `LLM_PROVIDER=stub` (deterministic keyword + PAYE corrections). To use Google Gemini via its OpenAI-compatible API:
+
+1. Create an API key in [Google AI Studio](https://aistudio.google.com/apikey).
+2. Put these in `.env` (never commit the key):
+
+```env
+LLM_PROVIDER=gemini
+LLM_API_KEY=your-google-ai-studio-key
+LLM_MODEL=gemini-3.1-flash-lite
+LLM_ALLOW_PII=false
+```
+
+3. Restart the API (`npm run start:dev`). On boot you should see `LLM ready · provider=gemini · mode=native-gemini · key=set`.
+4. Ask something in `/chat` (e.g. “hi there what’s next”) — answers should vary with Gemini. If Gemini fails or times out, the stub interpreter answers instead.
+
+**Important:** put `LLM_*` in the **project root** `.env` (Nest). Values in `frontend/.env` are ignored by the API. The model never runs SQL and never decides authorization.
 
 ---
 

@@ -1,6 +1,8 @@
 import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { Public } from '../../common/decorators/public.decorator';
 import type { RequestUser } from '../../common/guards/jwt-auth.guard';
 import { AnalyticsService } from './analytics.service';
 import { AnalyticsQueryDto } from './dto/analytics-query.dto';
@@ -14,6 +16,17 @@ export class AnalyticsController {
     private readonly analyticsService: AnalyticsService,
     private readonly forecastingService: ForecastingService,
   ) {}
+
+  @Public()
+  @Throttle({ default: { limit: 8, ttl: 60000 } })
+  @Post('guest-query')
+  @ApiOperation({
+    summary:
+      'Public guest analytics against the demo agency (throttled, allowlisted metrics only)',
+  })
+  guestQuery(@Body() dto: AnalyticsQueryDto) {
+    return this.analyticsService.guestQuery(dto);
+  }
 
   @Post('query')
   @ApiOperation({

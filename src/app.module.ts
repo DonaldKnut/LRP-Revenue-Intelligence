@@ -9,7 +9,7 @@ import { AllExceptionsFilter } from './common/filters/http-exception.filter';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { RedactedLoggingInterceptor } from './common/interceptors/logging.interceptor';
-import * as entities from './database/entities';
+import { buildTypeOrmOptions } from './database/typeorm.config';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -41,23 +41,7 @@ import { WhatsAppModule } from './modules/whatsapp/whatsapp.module';
     }),
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        type: 'mssql' as const,
-        host: config.get<string>('database.host'),
-        port: config.get<number>('database.port'),
-        username: config.get<string>('database.username'),
-        password: config.get<string>('database.password'),
-        database: config.get<string>('database.database'),
-        entities: Object.values(entities),
-        synchronize: false,
-        logging: config.get<boolean>('database.logging'),
-        options: {
-          encrypt: config.get<boolean>('database.encrypt'),
-          trustServerCertificate: config.get<boolean>(
-            'database.trustServerCertificate',
-          ),
-        },
-      }),
+      useFactory: (config: ConfigService) => buildTypeOrmOptions(config),
     }),
     QueueModule.register(),
     ReportingModule.register(),

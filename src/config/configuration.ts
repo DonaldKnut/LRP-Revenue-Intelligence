@@ -12,6 +12,10 @@ export default () => ({
     username: process.env.DB_USERNAME ?? 'lrp_app',
     password: process.env.DB_PASSWORD ?? '',
     database: process.env.DB_NAME ?? 'lrp_revenue',
+    /** sql = username/password; windows = LocalDB/Express trusted connection via msnodesqlv8 */
+    authMode: process.env.DB_AUTH_MODE ?? 'sql',
+    instanceName: process.env.DB_INSTANCE_NAME ?? '',
+    connectionString: process.env.DB_CONNECTION_STRING ?? '',
     encrypt: process.env.DB_ENCRYPT !== 'false',
     trustServerCertificate: process.env.DB_TRUST_CERT === 'true',
     logging: process.env.DB_LOGGING === 'true',
@@ -71,11 +75,17 @@ export default () => ({
     awsSecretId: process.env.AWS_SECRET_ID,
   },
   llm: {
+    /** stub | openai | azure | gemini | private */
     provider: process.env.LLM_PROVIDER ?? 'stub',
     apiKey: process.env.LLM_API_KEY,
     baseUrl: process.env.LLM_BASE_URL,
-    model: process.env.LLM_MODEL ?? 'gpt-4o-mini',
+    model: process.env.LLM_MODEL ?? 'gemini-3.1-flash-lite',
     allowPii: process.env.LLM_ALLOW_PII === 'true',
+  },
+  demo: {
+    /** Seeded demo agency used by public guest analytics */
+    agencyId:
+      process.env.DEMO_AGENCY_ID ?? '00000000-0000-4000-8000-000000000001',
   },
   sms: {
     provider: process.env.SMS_PROVIDER ?? 'stub',

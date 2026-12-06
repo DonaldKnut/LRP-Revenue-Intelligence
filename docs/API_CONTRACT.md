@@ -130,6 +130,11 @@ Returns authorized LGA/ward/street units with aggregates when above disclosure t
 
 ## Analytics
 
+### `POST /analytics/guest-query`
+**Auth:** public · throttled (demo agency only)
+
+Same request/response shape as `/analytics/query`. Runs the real intent → allowlist → execute pipeline against the seeded demo agency. Responses include guest caveats. Used by the chat UI for free guest asks before sign-in.
+
 ### `POST /analytics/query`
 **Auth:** bearer
 
@@ -143,10 +148,10 @@ Request:
 
 Response kinds:
 - `result` — rows + explanation + time range + data source + freshness + disclosure flags
-- `clarification` — `clarificationQuestion`
+- `clarification` — `clarificationQuestion` (also used for PAYE / payee-id corrections)
 - `unsupported` — `message`
 
-Authorization and allowlist validation are enforced in the service layer; the LLM only proposes catalog IDs.
+Authorization and allowlist validation are enforced in the service layer; the LLM only proposes catalog IDs. Misspellings such as `payeid` / `payeeid` are normalized to **LRP PAYE Profile ID** and clarified as platform IDs, not official tax IDs.
 
 ### `GET /analytics/forecasts?metricId=`
 **Auth:** bearer

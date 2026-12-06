@@ -183,6 +183,20 @@ paths:
       responses:
         '200':
           description: Authorized geography aggregates
+  /analytics/guest-query:
+    post:
+      tags: [analytics]
+      summary: Public guest analytics against demo agency (throttled)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AnalyticsQueryRequest' }
+      responses:
+        '200':
+          description: result | clarification | unsupported
+        '429':
+          description: Rate limited
   /analytics/query:
     post:
       tags: [analytics]

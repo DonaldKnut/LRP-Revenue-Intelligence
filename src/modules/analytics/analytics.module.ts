@@ -7,6 +7,7 @@ import { GeographyModule } from '../geography/geography.module';
 import { AnalyticsController } from './analytics.controller';
 import { AnalyticsService } from './analytics.service';
 import { LLM_PORT } from './llm/llm.port';
+import { OpenAiCompatibleLlmProvider } from './llm/openai-compatible-llm.provider';
 import { StubLlmProvider } from './llm/stub-llm.provider';
 import { ReportingQueryExecutor } from './query/reporting-query.executor';
 
@@ -22,10 +23,28 @@ import { ReportingQueryExecutor } from './query/reporting-query.executor';
     AnalyticsService,
     ReportingQueryExecutor,
     StubLlmProvider,
+    OpenAiCompatibleLlmProvider,
     {
       provide: LLM_PORT,
-      inject: [ConfigService, StubLlmProvider],
-      useFactory: (_config: ConfigService, stub: StubLlmProvider) => stub,
+      inject: [ConfigService, StubLlmProvider, OpenAiCompatibleLlmProvider],
+      useFactory: (
+        config: ConfigService,
+        stub: StubLlmProvider,
+        openai: OpenAiCompatibleLlmProvider,
+      ) => {
+        const provider = (
+          config.get<string>('llm.provider') ?? 'stub'
+        ).toLowerCase();
+        if (
+          provider === 'openai' ||
+          provider === 'azure' ||
+          provider === 'gemini' ||
+          provider === 'private'
+        ) {
+          return openai;
+        }
+        return stub;
+      },
     },
   ],
   exports: [AnalyticsService],
