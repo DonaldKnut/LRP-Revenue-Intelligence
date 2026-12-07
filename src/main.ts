@@ -15,8 +15,21 @@ async function bootstrap() {
   app.setGlobalPrefix(prefix);
 
   app.use(helmet());
+  const defaultCorsOrigins = [
+    'https://lrp-revenue-intelligence-frontend.vercel.app',
+    'https://lrp-revenue-web.onrender.com',
+    'http://localhost:5173',
+    'http://localhost:5174',
+  ];
+  const corsOrigins = [
+    ...defaultCorsOrigins,
+    ...(process.env.CORS_ORIGINS ?? '')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+  ];
   app.enableCors({
-    origin: process.env.CORS_ORIGINS?.split(',') ?? false,
+    origin: [...new Set(corsOrigins)],
     credentials: true,
   });
 
