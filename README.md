@@ -65,7 +65,7 @@ Web / Mobile / WhatsApp
 4. **Authz in depth** — JWT + roles on every endpoint; agency + geography enforced again on every data query.
 5. **No arbitrary SQL** — NL questions map to an approved metric catalog; only parameterized allowlisted execution.
 
-Deep dive: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · Ops: [`docs/OPERATIONS.md`](docs/OPERATIONS.md) · ASP.NET rewrite: [`docs/ASPNET_MIGRATION.md`](docs/ASPNET_MIGRATION.md) · Implemented .NET API: [`aspnet/README.md`](aspnet/README.md)
+Deep dive: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · Ops: [`docs/OPERATIONS.md`](docs/OPERATIONS.md) · ASP.NET notes: [`docs/ASPNET_MIGRATION.md`](docs/ASPNET_MIGRATION.md)
 
 ### Project layout
 
