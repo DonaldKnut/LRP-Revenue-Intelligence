@@ -5,29 +5,30 @@ import {
   OneToMany,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
-} from 'typeorm';
-import { User } from './user.entity';
+} from 'typeorm'
+import { Db } from '../column-types'
+import { User } from './user.entity'
 
 @Entity('agencies')
 export class Agency {
   @PrimaryGeneratedColumn('uuid')
-  id!: string;
+  id!: string
 
-  @Column({ type: 'nvarchar', length: 200, unique: true })
-  code!: string;
+  @Column({ ...Db.str(200), unique: true })
+  code!: string
 
-  @Column({ type: 'nvarchar', length: 300 })
-  name!: string;
+  @Column(Db.str(300))
+  name!: string
 
-  @Column({ type: 'bit', default: true })
-  isActive!: boolean;
+  @Column(Db.bool(true))
+  isActive!: boolean
 
   @OneToMany(() => User, (user) => user.agency)
-  users!: User[];
+  users!: User[]
 
-  @CreateDateColumn({ type: 'datetime2' })
-  createdAt!: Date;
+  @CreateDateColumn(Db.datetime())
+  createdAt!: Date
 
-  @UpdateDateColumn({ type: 'datetime2' })
-  updatedAt!: Date;
+  @UpdateDateColumn(Db.datetime())
+  updatedAt!: Date
 }

@@ -1,0 +1,241 @@
+@layer legacy {
+:root {
+  /* Lagos theme — deep green glass */
+  --lagos-green: #008751;
+  --lagos-green-bright: #00a86b;
+  --lagos-green-deep: #003d28;
+  --lagos-ink: #02150f;
+  --lagos-glow: rgba(0, 168, 107, 0.45);
+  --lagos-glass: rgba(8, 40, 30, 0.55);
+  --lagos-glass-border: rgba(0, 200, 120, 0.28);
+  --lagos-text: #f4fff9;
+  --lagos-muted: rgba(220, 245, 232, 0.72);
+
+  --bg: #f4f1ea;
+  --bg-elevated: #fffcf7;
+  --ink: #14110f;
+  --ink-muted: #5c574f;
+  --brand: #008751;
+  --brand-deep: #003d28;
+  --accent: #c5a35a;
+  --accent-soft: #f3e6c8;
+  --line: rgba(20, 17, 15, 0.1);
+  --danger: #b42318;
+  --danger-soft: #fee4e2;
+  --ok: #067647;
+  --ok-soft: #dcfae6;
+  --warn: #b54708;
+  --warn-soft: #fef0c7;
+  --forecast: #175cd3;
+  --forecast-soft: #eff8ff;
+  --shadow: 0 1px 2px rgba(20, 17, 15, 0.06);
+  --radius: 10px;
+  --radius-sm: 6px;
+  --paper: #f6f3ec;
+  --paper-raised: #fffdf9;
+  --rule: #e3ded2;
+  --font-display: 'Fraunces', 'Times New Roman', serif;
+  --font-ui: 'Inter', system-ui, sans-serif;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  max-width: 100%;
+}
+
+html {
+  overflow-x: hidden;
+  transition: background-color 0.35s ease, color 0.35s ease;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-ui);
+  color: var(--ink);
+  background: var(--bg);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  min-width: 0;
+  transition: background-color 0.35s ease, color 0.35s ease;
+}
+
+/* Figures line up in columns — the defining mark of a data product */
+.kpi-value,
+.paye-id,
+.glass-stats strong,
+.answer-figure,
+table td:not(:first-child) {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+img,
+video,
+svg {
+  max-width: 100%;
+  height: auto;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  max-width: 100%;
+}
+
+a {
+  color: var(--brand);
+}
+
+a.btn,
+a.public-cta {
+  text-decoration: none !important;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button,
+[type='button'],
+[type='submit'],
+[type='reset'],
+[role='button'],
+a.btn,
+.btn,
+.public-cta,
+.glass-agency-cta,
+.glass-panel-primary,
+.glass-panel-secondary,
+.theme-toggle,
+.password-toggle,
+.public-menu-btn,
+.glass-icon-btn,
+.glass-chip-btn,
+.glass-tool-button,
+.glass-account-button,
+.glass-nav-item,
+.glass-suggest-chip,
+.glass-tour-trigger,
+.chat-tour-next,
+.chat-tour-skip,
+.chat-tour-back {
+  cursor: pointer;
+}
+
+button:disabled,
+[type='button']:disabled,
+[type='submit']:disabled,
+[type='reset']:disabled,
+.btn:disabled {
+  cursor: not-allowed;
+}
+
+/* No focus ring while typing — keyboard a11y stays on buttons/links via :focus-visible */
+input:focus,
+input:focus-visible,
+textarea:focus,
+textarea:focus-visible,
+select:focus,
+select:focus-visible,
+.icon-input:focus-within,
+.gpt-input:focus,
+.gpt-input:focus-visible,
+.glass-input:focus,
+.glass-input:focus-visible,
+.glass-search input:focus,
+.glass-search input:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+  border-color: inherit;
+}
+
+button:focus-visible,
+a:focus-visible,
+.side-link:focus-visible,
+.glass-nav-item:focus-visible {
+  outline: 2px solid var(--lagos-green-bright);
+  outline-offset: 2px;
+}
+
+.display-font,
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-optical-sizing: auto;
+  letter-spacing: -0.03em;
+}
+
+.subtext,
+.muted,
+.field-hint,
+.composer-note {
+  font-family: var(--font-ui);
+  color: var(--ink-muted);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #111813;
+  --bg-elevated: #1b241e;
+  --paper: #131a15;
+  --paper-raised: #1b241e;
+  --rule: #2c3730;
+  --ink: #e8eee9;
+  --ink-muted: #a4b0a7;
+  --line: rgba(224, 238, 226, 0.13);
+  --danger-soft: #3b211f;
+  --ok-soft: #153528;
+  --warn-soft: #3b301b;
+  --forecast-soft: #1c2a3c;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+}

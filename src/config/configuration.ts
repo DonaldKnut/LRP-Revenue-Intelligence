@@ -7,6 +7,8 @@ export default () => ({
     publicUrl: process.env.APP_PUBLIC_URL ?? 'http://localhost:3000',
   },
   database: {
+    /** postgres | mssql — inferred from DB_CONNECTION_STRING when omitted */
+    type: process.env.DB_TYPE ?? '',
     host: process.env.DB_HOST ?? 'localhost',
     port: parseInt(process.env.DB_PORT ?? '1433', 10),
     username: process.env.DB_USERNAME ?? 'lrp_app',
@@ -19,7 +21,8 @@ export default () => ({
     encrypt: process.env.DB_ENCRYPT !== 'false',
     trustServerCertificate: process.env.DB_TRUST_CERT === 'true',
     logging: process.env.DB_LOGGING === 'true',
-    synchronize: false,
+    /** Used for Neon/Postgres bootstrap in non-production */
+    synchronize: process.env.DB_SYNCHRONIZE ?? '',
   },
   reportingDb: {
     host: process.env.REPORTING_DB_HOST ?? 'localhost',
@@ -86,6 +89,16 @@ export default () => ({
     /** Seeded demo agency used by public guest analytics */
     agencyId:
       process.env.DEMO_AGENCY_ID ?? '00000000-0000-4000-8000-000000000001',
+  },
+  auth: {
+    /**
+     * Demo/local helper: activate accounts on register and skip phone OTP.
+     * Defaults on outside production; set AUTH_DEMO_SKIP_VERIFICATION=false to require OTP.
+     */
+    demoSkipVerification:
+      process.env.AUTH_DEMO_SKIP_VERIFICATION === 'true' ||
+      ((process.env.NODE_ENV ?? 'development') !== 'production' &&
+        process.env.AUTH_DEMO_SKIP_VERIFICATION !== 'false'),
   },
   sms: {
     provider: process.env.SMS_PROVIDER ?? 'stub',

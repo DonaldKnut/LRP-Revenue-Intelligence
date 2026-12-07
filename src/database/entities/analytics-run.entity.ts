@@ -4,41 +4,42 @@ import {
   Entity,
   Index,
   PrimaryGeneratedColumn,
-} from 'typeorm';
+} from 'typeorm'
+import { Db } from '../column-types'
 
 @Entity('analytics_runs')
 export class AnalyticsRun {
   @PrimaryGeneratedColumn('uuid')
-  id!: string;
+  id!: string
 
   @Index()
-  @Column({ type: 'nvarchar', length: 40 })
-  kind!: 'forecast' | 'anomaly' | 'import';
+  @Column(Db.str(40))
+  kind!: 'forecast' | 'anomaly' | 'import'
 
-  @Column({ type: 'nvarchar', length: 80 })
-  modelName!: string;
+  @Column(Db.str(80))
+  modelName!: string
 
-  @Column({ type: 'nvarchar', length: 40 })
-  modelVersion!: string;
+  @Column(Db.str(40))
+  modelVersion!: string
 
-  @Column({ type: 'nvarchar', length: 40 })
-  status!: string;
+  @Column(Db.str(40))
+  status!: string
 
-  @Column({ type: 'nvarchar', length: 'max', nullable: true })
-  parametersJson!: string | null;
+  @Column({ ...Db.text(), nullable: true })
+  parametersJson!: string | null
 
-  @Column({ type: 'nvarchar', length: 'max', nullable: true })
-  resultSummaryJson!: string | null;
+  @Column({ ...Db.text(), nullable: true })
+  resultSummaryJson!: string | null
 
-  @Column({ type: 'datetime2', nullable: true })
-  periodStart!: Date | null;
+  @Column({ ...Db.datetime(), nullable: true })
+  periodStart!: Date | null
 
-  @Column({ type: 'datetime2', nullable: true })
-  periodEnd!: Date | null;
+  @Column({ ...Db.datetime(), nullable: true })
+  periodEnd!: Date | null
 
-  @CreateDateColumn({ type: 'datetime2' })
-  createdAt!: Date;
+  @CreateDateColumn(Db.datetime())
+  createdAt!: Date
 
-  @Column({ type: 'datetime2', nullable: true })
-  completedAt!: Date | null;
+  @Column({ ...Db.datetime(), nullable: true })
+  completedAt!: Date | null
 }

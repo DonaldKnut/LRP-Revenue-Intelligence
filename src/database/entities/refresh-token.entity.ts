@@ -4,37 +4,38 @@ import {
   Entity,
   Index,
   PrimaryGeneratedColumn,
-} from 'typeorm';
+} from 'typeorm'
+import { Db } from '../column-types'
 
 @Entity('refresh_tokens')
 export class RefreshToken {
   @PrimaryGeneratedColumn('uuid')
-  id!: string;
+  id!: string
 
   @Index()
   @Column({ type: 'uuid' })
-  userId!: string;
+  userId!: string
 
   /** SHA-256 of the opaque refresh token. */
   @Index({ unique: true })
-  @Column({ type: 'nvarchar', length: 128 })
-  tokenHash!: string;
+  @Column(Db.str(128))
+  tokenHash!: string
 
-  @Column({ type: 'datetime2' })
-  expiresAt!: Date;
+  @Column(Db.datetime())
+  expiresAt!: Date
 
-  @Column({ type: 'datetime2', nullable: true })
-  revokedAt!: Date | null;
+  @Column({ ...Db.datetime(), nullable: true })
+  revokedAt!: Date | null
 
   @Column({ type: 'uuid', nullable: true })
-  replacedByTokenId!: string | null;
+  replacedByTokenId!: string | null
 
-  @Column({ type: 'nvarchar', length: 255, nullable: true })
-  userAgent!: string | null;
+  @Column({ ...Db.str(255), nullable: true })
+  userAgent!: string | null
 
-  @Column({ type: 'nvarchar', length: 64, nullable: true })
-  ipAddress!: string | null;
+  @Column({ ...Db.str(64), nullable: true })
+  ipAddress!: string | null
 
-  @CreateDateColumn({ type: 'datetime2' })
-  createdAt!: Date;
+  @CreateDateColumn(Db.datetime())
+  createdAt!: Date
 }

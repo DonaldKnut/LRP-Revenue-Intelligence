@@ -4,45 +4,46 @@ import {
   Entity,
   Index,
   PrimaryGeneratedColumn,
-} from 'typeorm';
+} from 'typeorm'
+import { Db } from '../column-types'
 
 @Entity('phone_verifications')
 export class PhoneVerification {
   @PrimaryGeneratedColumn('uuid')
-  id!: string;
+  id!: string
 
   @Index()
   @Column({ type: 'uuid' })
-  userId!: string;
+  userId!: string
 
-  @Column({ type: 'nvarchar', length: 20 })
-  phoneE164!: string;
+  @Column(Db.str(20))
+  phoneE164!: string
 
   /** SHA-256 hash of OTP. Never store plaintext. */
-  @Column({ type: 'nvarchar', length: 128 })
-  codeHash!: string;
+  @Column(Db.str(128))
+  codeHash!: string
 
-  @Column({ type: 'datetime2' })
-  expiresAt!: Date;
+  @Column(Db.datetime())
+  expiresAt!: Date
 
   @Column({ type: 'int', default: 0 })
-  attemptCount!: number;
+  attemptCount!: number
 
   @Column({ type: 'int', default: 5 })
-  maxAttempts!: number;
+  maxAttempts!: number
 
-  @Column({ type: 'datetime2', nullable: true })
-  lastSentAt!: Date | null;
+  @Column({ ...Db.datetime(), nullable: true })
+  lastSentAt!: Date | null
 
   @Column({ type: 'int', default: 0 })
-  sendCount!: number;
+  sendCount!: number
 
-  @Column({ type: 'bit', default: false })
-  consumed!: boolean;
+  @Column(Db.bool(false))
+  consumed!: boolean
 
-  @Column({ type: 'nvarchar', length: 40, default: 'registration' })
-  purpose!: string;
+  @Column({ ...Db.str(40), default: 'registration' })
+  purpose!: string
 
-  @CreateDateColumn({ type: 'datetime2' })
-  createdAt!: Date;
+  @CreateDateColumn(Db.datetime())
+  createdAt!: Date
 }

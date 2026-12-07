@@ -1,31 +1,75 @@
-import type { ConfigService } from '@nestjs/config';
-import type { DataSourceOptions } from 'typeorm';
-import * as entities from './entities';
+import type { ConfigService } from '@nestjs/config'
+import type { DataSourceOptions } from 'typeorm'
+import { resolveDbType } from './db-dialect'
+import * as entities from './entities'
 
 const DEFAULT_LOCALDB_CS =
-  'Driver={ODBC Driver 18 for SQL Server};Server=(localdb)\\MSSQLLocalDB;Database=lrp_revenue;Trusted_Connection=Yes;TrustServerCertificate=Yes;';
+  'Driver={ODBC Driver 18 for SQL Server};Server=(localdb)\\MSSQLLocalDB;Database=lrp_revenue;Trusted_Connection=Yes;TrustServerCertificate=Yes;'
+
+function buildPostgresOptions(input: {
+  url: string
+  logging: boolean
+  synchronize: boolean
+  migrations?: string[]
+}): DataSourceOptions {
+  return {
+    type: 'postgres',
+    url: input.url,
+    ssl: { rejectUnauthorized: false },
+    entities: Object.values(entities),
+    synchronize: input.synchronize,
+    logging: input.logging,
+    ...(input.migrations ? { migrations: input.migrations } : {}),
+  }
+}
 
 /**
- * Build TypeORM options for SQL Server / LocalDB.
- * - DB_AUTH_MODE=sql → username/password (Docker / full SQL Server)
+ * Build TypeORM options for Neon Postgres or SQL Server / LocalDB.
+ * - DB_TYPE=postgres | postgresql connection string → Neon/Postgres
+ * - DB_AUTH_MODE=sql → SQL Server username/password
  * - DB_AUTH_MODE=windows → trusted connection via msnodesqlv8 (LocalDB / Express)
  */
 export function buildTypeOrmOptions(
   config: ConfigService,
 ): DataSourceOptions {
-  const database = config.get<string>('database.database') ?? 'lrp_revenue';
-  const authMode = config.get<string>('database.authMode') ?? 'sql';
-  const logging = config.get<boolean>('database.logging') ?? false;
-  const encrypt = config.get<boolean>('database.encrypt') !== false;
+  const database = config.get<string>('database.database') ?? 'lrp_revenue'
+  const authMode = config.get<string>('database.authMode') ?? 'sql'
+  const logging = config.get<boolean>('database.logging') ?? false
+  const encrypt = config.get<boolean>('database.encrypt') !== false
   const trustServerCertificate =
-    config.get<boolean>('database.trustServerCertificate') === true;
+    config.get<boolean>('database.trustServerCertificate') === true
+  const connectionString = config.get<string>('database.connectionString') ?? ''
+  const dbType = resolveDbType(
+    connectionString,
+    config.get<string>('database.type'),
+  )
+  const nodeEnv = config.get<string>('nodeEnv') ?? 'development'
+  const synchronizeFlag = config.get<string>('database.synchronize') ?? ''
+  // Explicit DB_SYNCHRONIZE=true allows one-time Neon/Render schema bootstrap.
+  const synchronize =
+    dbType === 'postgres' &&
+    (synchronizeFlag === 'true' ||
+      (nodeEnv !== 'production' && synchronizeFlag !== 'false'))
+
+  if (dbType === 'postgres') {
+    if (!connectionString) {
+      throw new Error(
+        'Postgres selected but DB_CONNECTION_STRING is empty. Paste your Neon URL into .env.',
+      )
+    }
+    return buildPostgresOptions({
+      url: connectionString,
+      logging,
+      synchronize,
+    })
+  }
 
   if (authMode === 'windows') {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const driver = require('mssql/msnodesqlv8');
-    const connectionString =
-      config.get<string>('database.connectionString') ||
-      DEFAULT_LOCALDB_CS.replace('Database=lrp_revenue', `Database=${database}`);
+    const driver = require('mssql/msnodesqlv8')
+    const windowsCs =
+      connectionString ||
+      DEFAULT_LOCALDB_CS.replace('Database=lrp_revenue', `Database=${database}`)
 
     return {
       type: 'mssql',
@@ -34,19 +78,18 @@ export function buildTypeOrmOptions(
       entities: Object.values(entities),
       synchronize: false,
       logging,
-      // TypeORM merges `extra` into the mssql ConnectionPool config.
       extra: {
-        connectionString,
+        connectionString: windowsCs,
       },
       options: {
         trustedConnection: true,
         trustServerCertificate: true,
         encrypt,
       },
-    } as DataSourceOptions;
+    } as DataSourceOptions
   }
 
-  const instanceName = config.get<string>('database.instanceName') || undefined;
+  const instanceName = config.get<string>('database.instanceName') || undefined
 
   return {
     type: 'mssql',
@@ -63,21 +106,42 @@ export function buildTypeOrmOptions(
       trustServerCertificate,
       ...(instanceName ? { instanceName } : {}),
     },
-  };
+  }
 }
 
 export function buildDataSourceEnvOptions(): DataSourceOptions {
-  const database = process.env.DB_NAME ?? 'lrp_revenue';
-  const authMode = process.env.DB_AUTH_MODE ?? 'sql';
-  const encrypt = process.env.DB_ENCRYPT !== 'false';
-  const trustServerCertificate = process.env.DB_TRUST_CERT === 'true';
+  const database = process.env.DB_NAME ?? 'lrp_revenue'
+  const authMode = process.env.DB_AUTH_MODE ?? 'sql'
+  const encrypt = process.env.DB_ENCRYPT !== 'false'
+  const trustServerCertificate = process.env.DB_TRUST_CERT === 'true'
+  const connectionString = process.env.DB_CONNECTION_STRING ?? ''
+  const dbType = resolveDbType(connectionString, process.env.DB_TYPE)
+  const logging = process.env.DB_LOGGING === 'true'
+  const synchronize =
+    dbType === 'postgres' &&
+    (process.env.NODE_ENV ?? 'development') !== 'production' &&
+    process.env.DB_SYNCHRONIZE !== 'false'
+
+  if (dbType === 'postgres') {
+    if (!connectionString) {
+      throw new Error(
+        'Postgres selected but DB_CONNECTION_STRING is empty. Paste your Neon URL into .env.',
+      )
+    }
+    return buildPostgresOptions({
+      url: connectionString,
+      logging,
+      synchronize,
+      migrations: [__dirname + '/migrations/*{.ts,.js}'],
+    })
+  }
 
   if (authMode === 'windows') {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const driver = require('mssql/msnodesqlv8');
-    const connectionString =
-      process.env.DB_CONNECTION_STRING ||
-      DEFAULT_LOCALDB_CS.replace('Database=lrp_revenue', `Database=${database}`);
+    const driver = require('mssql/msnodesqlv8')
+    const windowsCs =
+      connectionString ||
+      DEFAULT_LOCALDB_CS.replace('Database=lrp_revenue', `Database=${database}`)
 
     return {
       type: 'mssql',
@@ -87,17 +151,17 @@ export function buildDataSourceEnvOptions(): DataSourceOptions {
       migrations: [__dirname + '/migrations/*{.ts,.js}'],
       synchronize: false,
       extra: {
-        connectionString,
+        connectionString: windowsCs,
       },
       options: {
         trustedConnection: true,
         trustServerCertificate: true,
         encrypt,
       },
-    } as DataSourceOptions;
+    } as DataSourceOptions
   }
 
-  const instanceName = process.env.DB_INSTANCE_NAME || undefined;
+  const instanceName = process.env.DB_INSTANCE_NAME || undefined
 
   return {
     type: 'mssql',
@@ -114,5 +178,5 @@ export function buildDataSourceEnvOptions(): DataSourceOptions {
       trustServerCertificate,
       ...(instanceName ? { instanceName } : {}),
     },
-  };
+  }
 }

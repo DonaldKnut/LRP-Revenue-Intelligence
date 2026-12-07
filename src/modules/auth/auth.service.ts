@@ -64,6 +64,10 @@ export class AuthService {
       throw new BadRequestException('Invalid or inactive agency');
     }
 
+    const skipVerification = Boolean(
+      this.config.get<boolean>('auth.demoSkipVerification'),
+    );
+
     const passwordHash = await bcrypt.hash(dto.password, 12);
     const user = this.users.create({
       phoneE164,
@@ -72,26 +76,70 @@ export class AuthService {
       email: dto.email?.trim().toLowerCase() ?? null,
       passwordHash,
       role: UserRole.AGENCY_USER,
-      status: UserStatus.PENDING_PHONE_VERIFICATION,
+      status: skipVerification
+        ? UserStatus.ACTIVE
+        : UserStatus.PENDING_PHONE_VERIFICATION,
       agencyId: agency.id,
+      phoneVerifiedAt: skipVerification ? new Date() : null,
     });
     await this.users.save(user);
-
-    await this.issuePhoneVerification(user, 'registration');
 
     await this.audit.record({
       actorUserId: user.id,
       action: AuditAction.USER_REGISTERED,
       resourceType: 'user',
       resourceId: user.id,
-      metadata: { agencyId: agency.id },
+      metadata: {
+        agencyId: agency.id,
+        demoVerificationBypassed: skipVerification,
+      },
     });
+
+    if (skipVerification) {
+      const paye = await this.payeIssuer.issueProfileId(user.id);
+      await this.audit.record({
+        actorUserId: user.id,
+        action: AuditAction.PHONE_VERIFIED,
+        resourceType: 'user',
+        resourceId: user.id,
+        metadata: { demoVerificationBypassed: true },
+      });
+      await this.audit.record({
+        actorUserId: user.id,
+        action: AuditAction.PAYE_PROFILE_ISSUED,
+        resourceType: 'paye_profile',
+        resourceId: paye.profileId,
+        metadata: {
+          issuerMode: paye.issuerMode,
+          note: 'System-issued profile ID; not an official tax identifier',
+          demoVerificationBypassed: true,
+        },
+      });
+
+      const tokens = await this.issueTokenPair(user);
+      return {
+        userId: user.id,
+        phoneE164,
+        status: user.status,
+        message:
+          'Registration successful. Phone verification skipped for demo.',
+        demoVerificationBypassed: true,
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+        tokenType: tokens.tokenType,
+        expiresIn: tokens.expiresIn,
+        payeProfileId: paye.profileId,
+      };
+    }
+
+    await this.issuePhoneVerification(user, 'registration');
 
     return {
       userId: user.id,
       phoneE164,
       status: user.status,
       message: 'Registration successful. Verify phone with the one-time code.',
+      demoVerificationBypassed: false,
     };
   }
 

@@ -4,32 +4,33 @@ import {
   Entity,
   Index,
   PrimaryGeneratedColumn,
-} from 'typeorm';
+} from 'typeorm'
+import { Db } from '../column-types'
 
 @Entity('whatsapp_webhook_events')
 export class WhatsAppWebhookEvent {
   @PrimaryGeneratedColumn('uuid')
-  id!: string;
+  id!: string
 
   @Index({ unique: true })
-  @Column({ type: 'nvarchar', length: 200 })
-  idempotencyKey!: string;
+  @Column(Db.str(200))
+  idempotencyKey!: string
 
-  @Column({ type: 'nvarchar', length: 40 })
-  eventType!: string;
+  @Column(Db.str(40))
+  eventType!: string
 
-  @Column({ type: 'nvarchar', length: 20, nullable: true })
-  fromPhoneE164!: string | null;
+  @Column({ ...Db.str(20), nullable: true })
+  fromPhoneE164!: string | null
 
-  @Column({ type: 'nvarchar', length: 40, default: 'received' })
-  status!: string;
+  @Column({ ...Db.str(40), default: 'received' })
+  status!: string
 
-  @Column({ type: 'nvarchar', length: 'max', nullable: true })
-  payloadSummaryJson!: string | null;
+  @Column({ ...Db.text(), nullable: true })
+  payloadSummaryJson!: string | null
 
-  @CreateDateColumn({ type: 'datetime2' })
-  createdAt!: Date;
+  @CreateDateColumn(Db.datetime())
+  createdAt!: Date
 
-  @Column({ type: 'datetime2', nullable: true })
-  processedAt!: Date | null;
+  @Column({ ...Db.datetime(), nullable: true })
+  processedAt!: Date | null
 }

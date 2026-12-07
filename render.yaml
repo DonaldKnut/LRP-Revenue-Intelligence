@@ -1,0 +1,55 @@
+# Render Blueprint — backend API for LRP Revenue Intelligence
+# Docs: https://render.com/docs/blueprint-spec
+#
+# After deploy:
+# 1. Attach your Neon Postgres URL as DB_CONNECTION_STRING
+# 2. Set CORS_ORIGINS to your frontend URL (Render Static Site)
+# 3. Run seed once against Neon if agencies table is empty:
+#    npm run seed:dev  (from a trusted machine with the same DB URL)
+
+services:
+  - type: web
+    name: lrp-revenue-api
+    runtime: node
+    plan: free
+    region: oregon
+    rootDir: .
+    # --include=dev so @nestjs/cli is available while NODE_ENV=production
+    buildCommand: npm ci --include=dev --legacy-peer-deps && npm run build
+    startCommand: npm run start:prod
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      # PORT is injected by Render — do not hardcode
+      - key: API_PREFIX
+        value: api/v1
+      - key: DB_TYPE
+        value: postgres
+      # First deploy: set to "true" so TypeORM creates tables on Neon, then flip to "false"
+      - key: DB_SYNCHRONIZE
+        sync: false
+      - key: QUEUE_ENABLED
+        value: "false"
+      - key: AUTH_DEMO_SKIP_VERIFICATION
+        value: "false"
+      - key: SMS_PROVIDER
+        value: stub
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: DB_CONNECTION_STRING
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: DEMO_AGENCY_ID
+        value: 00000000-0000-4000-8000-000000000001
+      - key: APP_NAME
+        value: LRP Revenue Intelligence

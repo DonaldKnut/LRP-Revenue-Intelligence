@@ -8,42 +8,43 @@ import {
   OneToMany,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
-} from 'typeorm';
-import { GeographicLevel } from '../../common/enums';
+} from 'typeorm'
+import { GeographicLevel } from '../../common/enums'
+import { Db } from '../column-types'
 
 @Entity('geographic_units')
 export class GeographicUnit {
   @PrimaryGeneratedColumn('uuid')
-  id!: string;
+  id!: string
 
   @Index({ unique: true })
-  @Column({ type: 'nvarchar', length: 64 })
-  code!: string;
+  @Column(Db.str(64))
+  code!: string
 
-  @Column({ type: 'nvarchar', length: 300 })
-  name!: string;
+  @Column(Db.str(300))
+  name!: string
 
-  @Column({ type: 'nvarchar', length: 20 })
-  level!: GeographicLevel;
+  @Column(Db.str(20))
+  level!: GeographicLevel
 
   @Column({ type: 'uuid', nullable: true })
-  parentId!: string | null;
+  parentId!: string | null
 
   @ManyToOne(() => GeographicUnit, (unit) => unit.children, {
     nullable: true,
   })
   @JoinColumn({ name: 'parentId' })
-  parent!: GeographicUnit | null;
+  parent!: GeographicUnit | null
 
   @OneToMany(() => GeographicUnit, (unit) => unit.parent)
-  children!: GeographicUnit[];
+  children!: GeographicUnit[]
 
-  @Column({ type: 'bit', default: true })
-  isActive!: boolean;
+  @Column(Db.bool(true))
+  isActive!: boolean
 
-  @CreateDateColumn({ type: 'datetime2' })
-  createdAt!: Date;
+  @CreateDateColumn(Db.datetime())
+  createdAt!: Date
 
-  @UpdateDateColumn({ type: 'datetime2' })
-  updatedAt!: Date;
+  @UpdateDateColumn(Db.datetime())
+  updatedAt!: Date
 }

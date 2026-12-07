@@ -1,0 +1,36 @@
+/* Tailwind v4 — theme + utilities only (preflight disabled) so the existing
+   large stylesheet keeps working while Tailwind utilities take precedence
+   through cascade layers. Imported first in main.tsx. */
+@layer legacy, theme, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/* `dark:` keys off the app's data-theme attribute (not prefers-color-scheme). */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Fraunces', 'Times New Roman', serif;
+
+  --color-brand: #0b6b47;
+  --color-brand-strong: #095a3c;
+  --color-gold: #c09a5f;
+  --color-gold-soft: #d9bd8b;
+  --color-parchment: #f6f3ec;
+
+  /* Warm, institutional dark scale (used by converted components) */
+  --color-night-950: #141210;
+  --color-night-925: #171512;
+  --color-night-900: #1b1815;
+  --color-night-850: #201d19;
+  --color-night-800: #26221c;
+  --color-night-700: #322e26;
+  --color-night-600: #433d33;
+  --color-night-500: #57503f;
+  --color-night-400: #7c7466;
+  --color-night-300: #a69d8d;
+  --color-night-200: #cfc7b8;
+  --color-night-100: #e9e3d7;
+  --color-night-50: #f4f0e8;
+}

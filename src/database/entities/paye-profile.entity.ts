@@ -6,8 +6,9 @@ import {
   JoinColumn,
   OneToOne,
   PrimaryGeneratedColumn,
-} from 'typeorm';
-import { User } from './user.entity';
+} from 'typeorm'
+import { Db } from '../column-types'
+import { User } from './user.entity'
 
 /**
  * System-issued PAYE profile identifier.
@@ -17,28 +18,28 @@ import { User } from './user.entity';
 @Entity('paye_profiles')
 export class PayeProfile {
   @PrimaryGeneratedColumn('uuid')
-  id!: string;
+  id!: string
 
   @Index({ unique: true })
-  @Column({ type: 'nvarchar', length: 64 })
-  profileId!: string;
+  @Column(Db.str(64))
+  profileId!: string
 
   @Column({ type: 'uuid', unique: true })
-  userId!: string;
+  userId!: string
 
   @OneToOne(() => User, (user) => user.payeProfile)
   @JoinColumn({ name: 'userId' })
-  user!: User;
+  user!: User
 
-  @Column({ type: 'nvarchar', length: 40, default: 'internal' })
-  issuerMode!: string;
+  @Column({ ...Db.str(40), default: 'internal' })
+  issuerMode!: string
 
-  @Column({ type: 'nvarchar', length: 100, nullable: true })
-  externalIssuerRef!: string | null;
+  @Column({ ...Db.str(100), nullable: true })
+  externalIssuerRef!: string | null
 
-  @Column({ type: 'bit', default: true })
-  immutable!: boolean;
+  @Column(Db.bool(true))
+  immutable!: boolean
 
-  @CreateDateColumn({ type: 'datetime2' })
-  issuedAt!: Date;
+  @CreateDateColumn(Db.datetime())
+  issuedAt!: Date
 }
