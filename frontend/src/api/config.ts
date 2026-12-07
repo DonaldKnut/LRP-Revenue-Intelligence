@@ -1,6 +1,8 @@
+const DEFAULT_API_BASE = 'https://lrp-revenue-api.onrender.com/api/v1'
+
 export const appConfig = {
-  /** Nest API base — engineer sets VITE_API_BASE_URL when deploying */
-  apiBaseUrl: import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000/api/v1',
+  /** Primary Nest API — production Render service */
+  apiBaseUrl: import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE,
   appName: import.meta.env.VITE_APP_NAME ?? 'LRP Revenue Intelligence',
   whatsappHandoffUrl:
     import.meta.env.VITE_WHATSAPP_HANDOFF_URL ?? 'https://wa.me/2348000000000',

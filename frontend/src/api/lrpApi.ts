@@ -1,6 +1,6 @@
 /**
  * Frontend API surface for LRP Revenue Intelligence.
- * All calls hit `VITE_API_BASE_URL` (default http://localhost:3000/api/v1).
+ * All calls hit `VITE_API_BASE_URL` (default https://lrp-revenue-api.onrender.com/api/v1).
  * Backend ownership: Nest routes under /api/v1 — wire CORS + auth there.
  */
 import { apiRequest } from './client'

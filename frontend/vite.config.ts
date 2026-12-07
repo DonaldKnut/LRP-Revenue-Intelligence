@@ -15,10 +15,12 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    // Dev proxy fallback when using relative /api paths; app prefers VITE_API_BASE_URL.
     proxy: {
       '/api': {
-        target: 'http://localhost:3000',
+        target: 'https://lrp-revenue-api.onrender.com',
         changeOrigin: true,
+        secure: true,
       },
     },
   },
