@@ -30,7 +30,10 @@ async function bootstrap() {
       .filter(Boolean),
   ]);
   app.enableCors({
-    origin: (origin, callback) => {
+    origin: (
+      origin: string | undefined,
+      callback: (err: Error | null, allow?: boolean) => void,
+    ) => {
       // No Origin = same-origin / server-to-server / some mobile webviews
       if (!origin) {
         callback(null, true);
