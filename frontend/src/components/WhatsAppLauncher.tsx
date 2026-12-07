@@ -1,11 +1,41 @@
 import { useId, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { appConfig } from '@/api/config'
 import { WhatsAppIcon } from '@/components/icons'
 
-/** Bottom-right WhatsApp handoff — no Meta secrets in the browser. */
-export function WhatsAppLauncher() {
+type WhatsAppLauncherProps = {
+  /** `composer` sits under the /chat input; `fab` is the floating fallback elsewhere */
+  variant?: 'fab' | 'composer'
+}
+
+/** WhatsApp handoff — no Meta secrets in the browser. */
+export function WhatsAppLauncher({ variant = 'fab' }: WhatsAppLauncherProps) {
+  const location = useLocation()
   const [open, setOpen] = useState(false)
   const panelId = useId()
+
+  // On /chat the composer owns the handoff control — hide the corner FAB.
+  if (variant === 'fab' && location.pathname.startsWith('/chat')) {
+    return null
+  }
+
+  if (variant === 'composer') {
+    return (
+      <div className="wa-composer-handoff" data-tour-target="whatsapp">
+        <a
+          className="wa-composer-link"
+          href={appConfig.whatsappHandoffUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Chat with us on WhatsApp — ${appConfig.whatsappDisplayName}`}
+        >
+          <WhatsAppIcon className="wa-composer-link-icon" />
+          <span>Chat with us</span>
+        </a>
+        <span className="wa-composer-hint">WhatsApp · {appConfig.whatsappDisplayName}</span>
+      </div>
+    )
+  }
 
   return (
     <div className={`wa-launcher ${open ? 'is-open' : ''}`}>

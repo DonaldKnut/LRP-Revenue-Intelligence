@@ -2687,6 +2687,65 @@ td {
   padding-left: 1.1rem;
 }
 
+.wa-composer-handoff {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem 0.75rem;
+  width: min(720px, 100%);
+  margin: 0.15rem auto 0;
+  padding: 0 0.25rem;
+}
+
+.wa-composer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 36px;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid rgba(11, 107, 71, 0.28);
+  border-radius: 999px;
+  background: linear-gradient(165deg, #128c5a, #0b6b47);
+  color: #fff !important;
+  text-decoration: none !important;
+  font-size: 0.82rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(11, 107, 71, 0.2);
+  transition:
+    transform 0.18s ease,
+    background 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.wa-composer-link:hover {
+  background: linear-gradient(165deg, #0f7a4e, #095a3c);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px rgba(11, 107, 71, 0.26);
+}
+
+.wa-composer-link:focus-visible {
+  outline: 2px solid #c09a5f;
+  outline-offset: 3px;
+}
+
+.wa-composer-link-icon {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+}
+
+.wa-composer-hint {
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+:root[data-theme='dark'] .wa-composer-hint {
+  color: rgba(244, 255, 249, 0.62);
+}
+
 .wa-launcher {
   position: fixed;
   right: max(1rem, env(safe-area-inset-right));

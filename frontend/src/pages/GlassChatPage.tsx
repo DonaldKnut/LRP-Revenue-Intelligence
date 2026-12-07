@@ -4,6 +4,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { appConfig } from '@/api/config'
 import { lrpApi } from '@/api/lrpApi'
 import type { AnalyticsQueryResponse } from '@/api/types'
+import { WhatsAppLauncher } from '@/components/WhatsAppLauncher'
 import { useAuth } from '@/auth/AuthContext'
 import { LOGO_URL } from '@/lib/brand'
 import { loadSidebarState, saveSidebarState } from '@/lib/chatLayout'
@@ -807,6 +808,7 @@ export function GlassChatPage() {
                 onChange={setQuestion}
                 onSubmit={onSubmit}
               />
+              <WhatsAppLauncher variant="composer" />
 
               <div
                 className="glass-suggestions-heading"
@@ -1013,6 +1015,7 @@ export function GlassChatPage() {
               onChange={setQuestion}
               onSubmit={onSubmit}
             />
+            <WhatsAppLauncher variant="composer" />
           </div>
         ) : null}
       </main>
