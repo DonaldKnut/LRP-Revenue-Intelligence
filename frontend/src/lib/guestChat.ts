@@ -1,5 +1,5 @@
 /** Free guest questions before auth is required. */
-export const GUEST_QUESTION_LIMIT = 10
+export const GUEST_QUESTION_LIMIT = 4
 
 const STORAGE_KEY = 'lrp.guest.questionCount'
 
