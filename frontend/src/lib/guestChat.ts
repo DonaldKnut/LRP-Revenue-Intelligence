@@ -1,7 +1,8 @@
 /** Free guest questions before auth is required. */
 export const GUEST_QUESTION_LIMIT = 4
 
-const STORAGE_KEY = 'lrp.guest.questionCount'
+/** Bump key when the limit changes so stale session counts reset. */
+const STORAGE_KEY = `lrp.guest.questionCount.v${GUEST_QUESTION_LIMIT}`
 
 export const THINKING_STAGES = [
   'Reading your question…',
