@@ -1,6 +1,10 @@
 import type { ConfigService } from '@nestjs/config'
 import type { DataSourceOptions } from 'typeorm'
-import { resolveDbType } from './db-dialect'
+import {
+  isRenderRuntime,
+  resolveConnectionString,
+  resolveDbType,
+} from './db-dialect'
 import * as entities from './entities'
 
 const DEFAULT_LOCALDB_CS =
@@ -38,7 +42,9 @@ export function buildTypeOrmOptions(
   const encrypt = config.get<boolean>('database.encrypt') !== false
   const trustServerCertificate =
     config.get<boolean>('database.trustServerCertificate') === true
-  const connectionString = config.get<string>('database.connectionString') ?? ''
+  const connectionString = resolveConnectionString(
+    config.get<string>('database.connectionString') ?? '',
+  )
   const dbType = resolveDbType(
     connectionString,
     config.get<string>('database.type'),
@@ -51,10 +57,15 @@ export function buildTypeOrmOptions(
     (synchronizeFlag === 'true' ||
       (nodeEnv !== 'production' && synchronizeFlag !== 'false'))
 
+  // eslint-disable-next-line no-console
+  console.log(
+    `[db] type=${dbType} sync=${synchronize} render=${isRenderRuntime()} nodeEnv=${nodeEnv} hasUrl=${Boolean(connectionString)}`,
+  )
+
   if (dbType === 'postgres') {
     if (!connectionString) {
       throw new Error(
-        'Postgres selected but DB_CONNECTION_STRING is empty. Set the Neon pooled URL on Render (or in .env).',
+        'Postgres required but DB_CONNECTION_STRING / DATABASE_URL is empty. In Render → Environment, set DB_TYPE=postgres and DB_CONNECTION_STRING to your Neon postgresql://… pooler URL.',
       )
     }
     return buildPostgresOptions({
@@ -64,10 +75,10 @@ export function buildTypeOrmOptions(
     })
   }
 
-  // Production on Render must not silently fall back to LocalDB/SQL Server.
-  if (nodeEnv === 'production') {
+  // Production / Render must not silently fall back to LocalDB/SQL Server.
+  if (nodeEnv === 'production' || isRenderRuntime()) {
     throw new Error(
-      'Database resolved to mssql in production. Set DB_TYPE=postgres and DB_CONNECTION_STRING to your Neon URL (postgresql://...).',
+      'Database resolved to mssql on Render/production. Set DB_TYPE=postgres and DB_CONNECTION_STRING to your Neon URL (postgresql://...).',
     )
   }
 
@@ -121,18 +132,21 @@ export function buildDataSourceEnvOptions(): DataSourceOptions {
   const authMode = process.env.DB_AUTH_MODE ?? 'sql'
   const encrypt = process.env.DB_ENCRYPT !== 'false'
   const trustServerCertificate = process.env.DB_TRUST_CERT === 'true'
-  const connectionString = process.env.DB_CONNECTION_STRING ?? ''
+  const connectionString = resolveConnectionString(
+    process.env.DB_CONNECTION_STRING ?? '',
+  )
   const dbType = resolveDbType(connectionString, process.env.DB_TYPE)
   const logging = process.env.DB_LOGGING === 'true'
   const synchronize =
     dbType === 'postgres' &&
-    (process.env.NODE_ENV ?? 'development') !== 'production' &&
-    process.env.DB_SYNCHRONIZE !== 'false'
+    (process.env.DB_SYNCHRONIZE === 'true' ||
+      ((process.env.NODE_ENV ?? 'development') !== 'production' &&
+        process.env.DB_SYNCHRONIZE !== 'false'))
 
   if (dbType === 'postgres') {
     if (!connectionString) {
       throw new Error(
-        'Postgres selected but DB_CONNECTION_STRING is empty. Paste your Neon URL into .env.',
+        'Postgres selected but DB_CONNECTION_STRING / DATABASE_URL is empty.',
       )
     }
     return buildPostgresOptions({

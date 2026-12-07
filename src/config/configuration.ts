@@ -17,7 +17,10 @@ export default () => ({
     /** sql = username/password; windows = LocalDB/Express trusted connection via msnodesqlv8 */
     authMode: process.env.DB_AUTH_MODE ?? 'sql',
     instanceName: process.env.DB_INSTANCE_NAME ?? '',
-    connectionString: process.env.DB_CONNECTION_STRING ?? '',
+    connectionString:
+      process.env.DB_CONNECTION_STRING?.trim() ||
+      process.env.DATABASE_URL?.trim() ||
+      '',
     encrypt: process.env.DB_ENCRYPT !== 'false',
     trustServerCertificate: process.env.DB_TRUST_CERT === 'true',
     logging: process.env.DB_LOGGING === 'true',
