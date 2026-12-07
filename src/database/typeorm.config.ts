@@ -54,7 +54,7 @@ export function buildTypeOrmOptions(
   if (dbType === 'postgres') {
     if (!connectionString) {
       throw new Error(
-        'Postgres selected but DB_CONNECTION_STRING is empty. Paste your Neon URL into .env.',
+        'Postgres selected but DB_CONNECTION_STRING is empty. Set the Neon pooled URL on Render (or in .env).',
       )
     }
     return buildPostgresOptions({
@@ -62,6 +62,13 @@ export function buildTypeOrmOptions(
       logging,
       synchronize,
     })
+  }
+
+  // Production on Render must not silently fall back to LocalDB/SQL Server.
+  if (nodeEnv === 'production') {
+    throw new Error(
+      'Database resolved to mssql in production. Set DB_TYPE=postgres and DB_CONNECTION_STRING to your Neon URL (postgresql://...).',
+    )
   }
 
   if (authMode === 'windows') {
