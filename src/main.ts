@@ -17,19 +17,31 @@ async function bootstrap() {
   app.use(helmet());
   const defaultCorsOrigins = [
     'https://lrp-revenue-intelligence-frontend.vercel.app',
+    'https://frontend-blush-chi-53.vercel.app',
     'https://lrp-revenue-web.onrender.com',
     'http://localhost:5173',
     'http://localhost:5174',
   ];
-  const corsOrigins = [
+  const corsOrigins = new Set([
     ...defaultCorsOrigins,
     ...(process.env.CORS_ORIGINS ?? '')
       .split(',')
       .map((origin) => origin.trim())
       .filter(Boolean),
-  ];
+  ]);
   app.enableCors({
-    origin: [...new Set(corsOrigins)],
+    origin: (origin, callback) => {
+      // No Origin = same-origin / server-to-server / some mobile webviews
+      if (!origin) {
+        callback(null, true);
+        return;
+      }
+      const allowed =
+        corsOrigins.has(origin) ||
+        /^https:\/\/([a-z0-9-]+\.)?vercel\.app$/i.test(origin) ||
+        /^https:\/\/([a-z0-9-]+\.)?onrender\.com$/i.test(origin);
+      callback(null, allowed);
+    },
     credentials: true,
   });
 
